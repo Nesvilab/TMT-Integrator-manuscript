@@ -22,7 +22,7 @@ library(tidyverse)
 library(stringr)
 library(OmicsEV)
 
-setwd("Z:/yufe/share/for_Alexey/TMT-Integrator_paper_Hui-Yin_files/scripts/OmicsEV/files")
+setwd("/storage/yufe/share/for_Alexey/TMT-Integrator_paper/scripts/from_Hui-Yin/R_scripts/OmicsEV/files")
 
 print("Generating sample_list.tsv from the col_annot.tsv")
 sl <- fread("col_annot.tsv", stringsAsFactors = F, data.table = F)
@@ -35,12 +35,12 @@ write.table(samplist, "sample_list.tsv", quote = F, row.names = F, sep = "\t")
 dir.create(file.path("datasets2"))
 
 print("Processing TMT-Integrator tables")
-inputList <- c("Z:/yufe/share/for_Alexey/TMT-Integrator_paper_Hui-Yin_files/ccRCC/FragPipe_Results/FP.tsv",
-               "Z:/yufe/share/for_Alexey/TMT-Integrator_paper_Hui-Yin_files/ccRCC/FragPipe_Results/FP_NoNorm.tsv",
-               "Z:/yufe/share/for_Alexey/TMT-Integrator_paper_Hui-Yin_files/ccRCC/FragPipe_Results/FP-NoFilters.tsv",
-               "Z:/yufe/share/for_Alexey/TMT-Integrator_paper_Hui-Yin_files/ccRCC/FragPipe_Results/FP-RefIntMS2.tsv",
-               "Z:/yufe/share/for_Alexey/TMT-Integrator_paper_Hui-Yin_files/ccRCC/FragPipe_Results/FP-VirtualRef.tsv",
-               "Z:/yufe/share/for_Alexey/TMT-Integrator_paper_Hui-Yin_files/ccRCC/FragPipe_Results/FP-WeightedRatio.tsv")
+inputList <- c("/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/FragPipe_Results/FP.tsv",
+               "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/FragPipe_Results/FP_NoNorm.tsv",
+               "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/FragPipe_Results/FP-NoFilters.tsv",
+               "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/FragPipe_Results/FP-RefIntMS2.tsv",
+               "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/FragPipe_Results/FP-VirtualRef.tsv",
+               "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/FragPipe_Results/FP-WeightedRatio.tsv")
 
 outputList <- c("datasets2/FP.tsv",
                 "datasets2/FP_NoNorm.tsv",
@@ -72,8 +72,8 @@ for (i in seq(1, length(inputList))) {
 
 print("Process sample annotation for MaxQuant output")
 combined_annot <- data.frame()
-for (plex in list.files("Z:/data/CPTAC3/CCRCC/Proteome/")) {
-  annot_file <- file.path("Z:/data/CPTAC3/CCRCC/Proteome/", plex, "annotation.txt")
+for (plex in list.files("/storage/data/CPTAC3/CCRCC/Proteome/")) {
+  annot_file <- file.path("/storage/data/CPTAC3/CCRCC/Proteome/", plex, "annotation.txt")
   annot <- data.table::fread(annot_file, header = F, data.table = F, col.names = c("channel", "prot_aliquot"))
   annot <- annot %>% dplyr::mutate(maxquant_sample = paste0("Reporter intensity corrected ", 1:10, " ", plex))
   combined_annot <- rbind(combined_annot, annot)
@@ -82,43 +82,45 @@ for (plex in list.files("Z:/data/CPTAC3/CCRCC/Proteome/")) {
 sl <- fread("col_annot.tsv", stringsAsFactors = F, data.table = F) %>% dplyr::left_join(combined_annot, by = "prot_aliquot")
 
 print("Processing MaxQuant tables")
-inputList <- c("Z:/yufe/share/for_Alexey/TMT-Integrator_paper_Hui-Yin_files/ccRCC/ccRCC/w/maxquant-normalization-none/txt/proteinGroups.txt",
-               "Z:/yufe/share/for_Alexey/TMT-Integrator_paper_Hui-Yin_files/ccRCC/ccRCC/w/maxquant-reference-channel-ratio/txt/proteinGroups.txt",
-               "Z:/yufe/share/for_Alexey/TMT-Integrator_paper_Hui-Yin_files/ccRCC/ccRCC/w/maxquant-virtual-channel-ratio/txt/proteinGroups.txt",
-               "Z:/yufe/share/for_Alexey/TMT-Integrator_paper_Hui-Yin_files/ccRCC/ccRCC/w/maxquant-reference-channel-weighted/txt/proteinGroups.txt",
-               "Z:/yufe/share/for_Alexey/TMT-Integrator_paper_Hui-Yin_files/ccRCC/ccRCC/w/maxquant-virtual-channel-weighted/txt/proteinGroups.txt")
+inputList <- c("/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/w/maxquant-normalization-none/txt/proteinGroups.txt",
+               "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/w/maxquant-reference-channel-ratio/txt/proteinGroups.txt",
+               "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/w/maxquant-virtual-channel-ratio/txt/proteinGroups.txt",
+               "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/w/maxquant-reference-channel-weighted/txt/proteinGroups.txt"
+               # "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/ccRCC/w/maxquant-virtual-channel-weighted/txt/proteinGroups.txt"
+)
 
 outputList <- c("datasets2/MQ_NoNorm.tsv",
                 "datasets2/MQ-RefRatio.tsv",
                 "datasets2/MQ-VirtualRatio.tsv",
-                "datasets2/MQ-RefWeightedRatio.tsv",
-                "datasets2/MQ-VirtualWeightedRatio.tsv")
+                "datasets2/MQ-RefWeightedRatio.tsv"
+                # "datasets2/MQ-VirtualWeightedRatio.tsv"
+)
 
 for (i in seq(1, length(inputList))) {
   print(inputList[i])
   d <- data.table::fread(inputList[i], stringsAsFactors = F, data.table = F)
   sample_cols <- colnames(d)[grepl("^Reporter intensity corrected [0-9]* .*CPTAC_CCRCC_W_JHU*", colnames(d))]
 
+  d$ID <- sapply(d$`Fasta headers`, function(fasta_header) {
+    gene_names <- regmatches(fasta_header, regexec("GN=([^ ]+)", fasta_header))
+    if (length(gene_names) > 0) {
+      return(gene_names[[1]][2]) # OmicsEV only supports a single gene for each row
+    } else {
+      return(NA)
+    }
+  })
+
   d_flt <- d %>%
-    dplyr::filter(`Gene names` != "") %>%
+    dplyr::filter(!is.na(ID)) %>%
     dplyr::filter(`Only identified by site` != "+" | is.na(`Only identified by site`)) %>%
     dplyr::filter(`Reverse` != "+" | is.na(`Reverse`)) %>%
     dplyr::filter(`Potential contaminant` != "+" | is.na(`Potential contaminant`)) %>%
-    dplyr::group_by(`Gene names`) %>%
+    dplyr::group_by(ID) %>%
     dplyr::slice_max(`Peptide counts (razor+unique)`) %>%
-    dplyr::select(`Gene names`, all_of(sample_cols)) %>%
-    dplyr::rename(ID = "Gene names") %>%
-    as.data.frame() %>%
     dplyr::select(ID, all_of(sl$maxquant_sample))
 
   colnames(d_flt)[2:ncol(d_flt)] <- sl$caseID
   d_flt[d_flt == 0] <- NA
-
-  # debug
-  m <- colMeans(is.na(d_flt)) * 100
-  x <- m[m > 80]
-  print(inputList[i])
-  print(x)
 
   write.table(d_flt, outputList[i], quote = F, row.names = F, sep = "\t")
 }
