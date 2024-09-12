@@ -1,3 +1,4 @@
+rm(list = ls())
 library(tidyverse)
 library(data.table)
 library(ggplot2)
@@ -9,12 +10,19 @@ if(!dir.exists(outdir)) dir.create(outdir, recursive = T)
 # ------
 # Input files
 # ------
-mq_ms3_ratio_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/maxquant-ms3-ratio/txt/proteinGroups.txt"
-mq_ms3_weighted_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/maxquant-ms3-weighted/txt/proteinGroups.txt"
-pd_ms3_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/PD/tmti_manuscript_ecoli_ms3/Ecoli_12prot_spike_MS3_Proteins.txt"
-tmti_ms3_ratio_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/FragPipe/Results_MS3_mzML/tmt-report-default/ratio_gene_MD.tsv"
-tmti_ms3_weighted_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/FragPipe/Results_MS3_mzML/tmt-report-weighted/ratio_gene_MD.tsv"
+# mq_ratio_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/maxquant-ms2-ratio/txt/proteinGroups.txt"
+# mq_weighted_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/maxquant-ms2-weighted/txt/proteinGroups.txt"
+# pd_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/PD/tmti_manuscript_ecoli_ms2/Ecoli_12prot_spike_MS2_Proteins.txt"
+# tmti_ratio_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/FragPipe/Results_MS2_mzML/tmt-report-default/ratio_gene_MD.tsv"
+# tmti_weighted_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/FragPipe/Results_MS2_mzML/tmt-report-weighted/ratio_gene_MD.tsv"
+# ms_level <- "ms2"
 
+mq_ratio_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/maxquant-ms3-ratio/txt/proteinGroups.txt"
+mq_weighted_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/maxquant-ms3-weighted/txt/proteinGroups.txt"
+pd_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/PD/tmti_manuscript_ecoli_ms3/Ecoli_12prot_spike_MS3_Proteins.txt"
+tmti_ratio_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/FragPipe/Results_MS3_mzML/tmt-report-default/ratio_gene_MD.tsv"
+tmti_weighted_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/PXD005486/FragPipe/Results_MS3_mzML/tmt-report-weighted/ratio_gene_MD.tsv"
+ms_level <- "ms3"
 
 
 # ------
@@ -50,8 +58,6 @@ true_sp_ratios <- do.call(rbind, lapply(1:nrow(spikein_amounts), function(i) {
     label_j <- paste0(gi, ":", names(ch_amnt)[j], "/", names(ch_amnt)[rest_range])
     true_ratios <- data.frame(
       "Label" = label_j,
-      "amount1" = ch_amnt[j],
-      "amount2" = ch_amnt[rest_range],
       "Theoretical" = sapply(rest_range, function(x) ch_amnt[j] / ch_amnt[x]),
       row.names = NULL
     )
@@ -115,9 +121,9 @@ median_normalization <- function(data,
 
 
 # ------
-# Process TMTi-ms3-ratio
+# Process TMTi-ratio
 # ------
-tmti_r_MD <- fread(tmti_ms3_ratio_file, stringsAsFactors = F, data.table = F)
+tmti_r_MD <- fread(tmti_ratio_file, stringsAsFactors = F, data.table = F)
 tmti_r_flt_MD <- tmti_r_MD %>%
   dplyr::rename(ID = "Index") %>%
   dplyr::select(ID, all_of(channels)) %>%
@@ -141,9 +147,9 @@ true_sp_ratios$`TMT-I-r` <- sapply(1:nrow(true_sp_ratios), function(i) {
 
 
 # ------
-# Process TMTi-ms3-weighted
+# Process TMTi-weighted
 # ------
-tmti_wr_MD <- fread(tmti_ms3_weighted_file, stringsAsFactors = F, data.table = F)
+tmti_wr_MD <- fread(tmti_weighted_file, stringsAsFactors = F, data.table = F)
 tmti_wr_flt_MD <- tmti_wr_MD %>%
   dplyr::rename(ID = "Index") %>%
   dplyr::select(ID, all_of(channels)) %>%
@@ -167,9 +173,9 @@ true_sp_ratios$`TMT-I-wr` <- sapply(1:nrow(true_sp_ratios), function(i) {
 
 
 # ------
-# Process PD-ms3
+# Process PD
 # ------
-pd_d <- fread(pd_ms3_file, stringsAsFactors = F, data.table = F)
+pd_d <- fread(pd_file, stringsAsFactors = F, data.table = F)
 sample_cols <- colnames(pd_d)[grepl("^Abundances \\(Scaled\\): *",colnames(pd_d))]
 
 pd_d_flt <- pd_d %>%
@@ -184,9 +190,14 @@ colnames(pd_d_flt)[2:ncol(pd_d_flt)] <- channels
 pd_d_flt_MD <- median_normalization(data = pd_d_flt,
                                     sample_cols = channels,
                                     log2 = TRUE)
-write.table(pd_d_flt_MD, file = file.path(outdir, "pd_ms3_ratio.tsv"), sep = "\t", quote = F, row.names = F)
+if(ms_level=="ms3") {
+  write.table(pd_d_flt_MD, file = file.path(outdir, "pd_ms3_ratio.tsv"), sep = "\t", quote = F, row.names = F)  
+} else {
+  write.table(pd_d_flt_MD, file = file.path(outdir, "pd_ms2_ratio.tsv"), sep = "\t", quote = F, row.names = F)  
+}
 
-# propagate PD-ms3 ratios to true_sp_ratios
+
+# propagate PD ratios to true_sp_ratios
 temp_data <- pd_d_flt_MD
 true_sp_ratios$`PD-r` <- sapply(1:nrow(true_sp_ratios), function(i) {
   label_i <- true_sp_ratios$Label[i]
@@ -202,9 +213,9 @@ true_sp_ratios$`PD-r` <- sapply(1:nrow(true_sp_ratios), function(i) {
 
 
 # ------
-# Process maxquant-ms3-ratio 
+# Process maxquant-ratio 
 # ------
-mq_r <- fread(mq_ms3_ratio_file, stringsAsFactors = F, data.table = F)
+mq_r <- fread(mq_ratio_file, stringsAsFactors = F, data.table = F)
 sample_cols <- colnames(mq_r)[grepl("^Reporter intensity corrected [0-9]*",colnames(mq_r))]
 
 mq_r_flt <- mq_r %>%
@@ -223,7 +234,11 @@ colnames(mq_r_flt)[2:ncol(mq_r_flt)] <- channels
 mq_r_flt_MD <- median_normalization(data = mq_r_flt,
                                     sample_cols = channels,
                                     log2 = TRUE)
-write.table(mq_r_flt_MD, file = file.path(outdir, "maxquant_ms3_ratio.tsv"), sep = "\t", quote = F, row.names = F)
+if(ms_level=="ms3") {
+  write.table(mq_r_flt_MD, file = file.path(outdir, "maxquant_ms3_ratio.tsv"), sep = "\t", quote = F, row.names = F)  
+} else {
+  write.table(mq_r_flt_MD, file = file.path(outdir, "maxquant_ms2_ratio.tsv"), sep = "\t", quote = F, row.names = F)  
+}
 
 # propagate MaxQuant ratios to true_sp_ratios
 temp_data <- mq_r_flt_MD
@@ -241,9 +256,9 @@ true_sp_ratios$`MaxQuant-r` <- sapply(1:nrow(true_sp_ratios), function(i) {
 
 
 # ------
-# Process maxquant-ms3-weighted
+# Process maxquant-weighted
 # ------
-mq_wr <- fread(mq_ms3_weighted_file, stringsAsFactors = F, data.table = F)
+mq_wr <- fread(mq_weighted_file, stringsAsFactors = F, data.table = F)
 sample_cols <- colnames(mq_wr)[grepl("^Reporter intensity corrected [0-9]*",colnames(mq_wr))]
 
 mq_wr_flt <- mq_wr %>%
@@ -262,7 +277,11 @@ colnames(mq_wr_flt)[2:ncol(mq_wr_flt)] <- channels
 mq_wr_flt_MD <- median_normalization(data = mq_wr_flt,
                                      sample_cols = channels,
                                      log2 = TRUE)
-write.table(mq_wr_flt_MD, file = file.path(outdir, "maxquant_ms3_weighted_ratio.tsv"), sep = "\t", quote = F, row.names = F)
+if(ms_level=="ms3") {
+  write.table(mq_wr_flt_MD, file = file.path(outdir, "maxquant_ms3_weighted_ratio.tsv"), sep = "\t", quote = F, row.names = F)  
+} else {
+  write.table(mq_wr_flt_MD, file = file.path(outdir, "maxquant_ms2_weighted_ratio.tsv"), sep = "\t", quote = F, row.names = F)  
+}
 
 # propagate MaxQuant weighted ratios to true_sp_ratios
 temp_data <- mq_wr_flt_MD
@@ -279,14 +298,17 @@ true_sp_ratios$`MaxQuant-wr` <- sapply(1:nrow(true_sp_ratios), function(i) {
 })
 
 
-write.table(true_sp_ratios, file = file.path(outdir, "13sp-ms3.tsv"), quote = F, row.names = F, sep = "\t")
+if(ms_level=="ms3") {
+  write.table(true_sp_ratios, file = file.path(outdir, "13sp-ms3.tsv"), sep = "\t", quote = F, row.names = F)  
+} else {
+  write.table(true_sp_ratios, file = file.path(outdir, "13sp-ms2.tsv"), sep = "\t", quote = F, row.names = F)  
+}
 
 
 # ------
 # Plot figure 
 # ------
 df <- data.table::setDT(true_sp_ratios) %>%
-  dplyr::select(-amount1, -amount2) %>%
   data.table::melt(id.vars = c("Label","Theoretical"), 
                    value.name = "Observed", 
                    variable.name = "Category") %>%
@@ -320,7 +342,12 @@ ggplot() +
     axis.text.x = element_text(angle = 0, hjust = 0.5),
     axis.ticks = element_line(linewidth = 0.2)
   )
-ggsave(filename = file.path(outdir, "13sp_boxplot.pdf"), width = 8, height = 3, units = "in")
+if(ms_level=="ms3") {
+  ggsave(filename = file.path(outdir, "13sp_ms3_boxplot.pdf"), width = 8, height = 3, units = "in")
+} else {
+  ggsave(filename = file.path(outdir, "13sp_ms2_boxplot.pdf"), width = 8, height = 3, units = "in")
+}
+
 
 
 
