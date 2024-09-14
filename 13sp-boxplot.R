@@ -334,7 +334,7 @@ ggplot() +
   geom_hline(yintercept = 0, linetype="dashed", color="red") +
   facet_wrap(~Theoretical, ncol=7, labeller = labeller(Theoretical = custom_labels)) +
   scale_x_discrete(labels = c('TMT-I-r' = 'Tr', 'TMT-I-wr' = 'Tw', 'PD-r' = 'P', 'MaxQuant-r' = 'Mr', "MaxQuant-wr" = 'Mw')) +
-  scale_fill_manual(values = c("lightblue","blue","green3","pink","red")) +
+  scale_fill_manual(values = c("TMT-I-r"="pink","TMT-I-wr"="red","PD-r"="green3","MaxQuant-r"="lightblue","MaxQuant-wr"="blue")) +
   labs(x="",y="") +
   # theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1))
   theme(

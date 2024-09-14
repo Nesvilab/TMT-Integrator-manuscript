@@ -94,7 +94,7 @@ ggplot(tgc, aes(x=Theoretical, y=Ratios, colour=Category)) +
            label = toupper(ms_level), 
            color = "black", size = 4) +
   scale_linetype_manual(values=c("solid", "solid","solid","solid", "solid"))+
-  scale_color_manual(values=c("lightblue","blue","green3","pink","red"))+
+  scale_color_manual(values=c("Mr"="lightblue","Mw"="blue","P"="green3","Tr"="pink","Tw"="red"))+
   xlab("Theoretical Ratios") +
   ylab("Median Observed Ratio") + 
   xlim(0, 41) +
