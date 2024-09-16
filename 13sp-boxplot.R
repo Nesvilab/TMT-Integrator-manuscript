@@ -98,7 +98,7 @@ median_normalization <- function(data,
                                  sample_cols = NULL,
                                  log2 = TRUE) {
   if (log2) {
-    data[,sample_cols] <- apply(data[,sample_cols], c(1,2), function(x) ifelse(x>0, log2(x), 0))  
+    data[,sample_cols] <- apply(data[,sample_cols], c(1,2), function(x) ifelse(x>0, log2(x), NA))  
   }
   
   # calculate each TMT channel median 
