@@ -1,6 +1,7 @@
 rm(list = ls())
 library(tidyverse)
 library(data.table)
+library(scales)
 library(ggplot2)
 
 
@@ -277,32 +278,32 @@ colnames(mq_wr_flt)[2:ncol(mq_wr_flt)] <- channels
 mq_wr_flt_MD <- median_normalization(data = mq_wr_flt,
                                      sample_cols = channels,
                                      log2 = TRUE)
-if(ms_level=="ms3") {
+if(ms_level=="ms3") { # ignore maxquant MS3 weighted ratio
   write.table(mq_wr_flt_MD, file = file.path(outdir, "maxquant_ms3_weighted_ratio.tsv"), sep = "\t", quote = F, row.names = F)  
+  
+  write.table(true_sp_ratios, file = file.path(outdir, "13sp-ms3.tsv"), sep = "\t", quote = F, row.names = F)  
+  
 } else {
   write.table(mq_wr_flt_MD, file = file.path(outdir, "maxquant_ms2_weighted_ratio.tsv"), sep = "\t", quote = F, row.names = F)  
-}
-
-# propagate MaxQuant weighted ratios to true_sp_ratios
-temp_data <- mq_wr_flt_MD
-true_sp_ratios$`MaxQuant-wr` <- sapply(1:nrow(true_sp_ratios), function(i) {
-  label_i <- true_sp_ratios$Label[i]
-  gene_i <- unlist(strsplit(label_i, split = ":"))[1]
-  ratio_i <- unlist(strsplit(label_i, split = ":"))[2]
-  channel_pair <- unlist(strsplit(ratio_i, split = "/"))
-  calc_ratio <- NA
-  if (gene_i %in% temp_data$ID) {
-    calc_ratio <- temp_data[temp_data$ID==gene_i, channel_pair[1]] / temp_data[temp_data$ID==gene_i, channel_pair[2]]  
-  }
-  return(calc_ratio)
-})
-
-
-if(ms_level=="ms3") {
-  write.table(true_sp_ratios, file = file.path(outdir, "13sp-ms3.tsv"), sep = "\t", quote = F, row.names = F)  
-} else {
+  
+  # propagate MaxQuant weighted ratios to true_sp_ratios
+  temp_data <- mq_wr_flt_MD
+  true_sp_ratios$`MaxQuant-wr` <- sapply(1:nrow(true_sp_ratios), function(i) {
+    label_i <- true_sp_ratios$Label[i]
+    gene_i <- unlist(strsplit(label_i, split = ":"))[1]
+    ratio_i <- unlist(strsplit(label_i, split = ":"))[2]
+    channel_pair <- unlist(strsplit(ratio_i, split = "/"))
+    calc_ratio <- NA
+    if (gene_i %in% temp_data$ID) {
+      calc_ratio <- temp_data[temp_data$ID==gene_i, channel_pair[1]] / temp_data[temp_data$ID==gene_i, channel_pair[2]]  
+    }
+    return(calc_ratio)
+  })
+  
   write.table(true_sp_ratios, file = file.path(outdir, "13sp-ms2.tsv"), sep = "\t", quote = F, row.names = F)  
+  
 }
+
 
 
 # ------
@@ -327,25 +328,34 @@ custom_labels <- c(
   '20' = paste0("20 (n=", value_counts["20"], ")"),
   '40' = paste0("40 (n=", value_counts["40"], ")")
 )
+df$Category <- factor(df$Category, levels = c("MaxQuant-r","MaxQuant-wr","PD-r","TMT-I-r","TMT-I-wr"))
 
-theme_set(theme_bw(10))
+
+colors <- hue_pal()(5)
+color_plan <- c("MaxQuant-r"=colors[1],"MaxQuant-wr"=colors[2],"TMT-I-r"=colors[3],"TMT-I-wr"=colors[4],"PD-r"=colors[5])
+new_labels <- c('MaxQuant-r' = 'MQ',"MaxQuant-wr" = 'MQ-wr', 'TMT-I-r' = 'FP', 'TMT-I-wr' = 'FP-wr', 'PD-r' = 'PD')  
+
+
+theme_set(theme_bw(12))
 ggplot() +
-  geom_boxplot(data = df, aes(x=Category, y=Observed, fill=Category), show.legend = F, linewidth=0.2) +
+  geom_boxplot(data = df, aes(x=Category, y=Observed, fill=Category), show.legend = F, linewidth=0.2, outlier.size = 1) +
   geom_hline(yintercept = 0, linetype="dashed", color="red") +
   facet_wrap(~Theoretical, ncol=7, labeller = labeller(Theoretical = custom_labels)) +
-  scale_x_discrete(labels = c('TMT-I-r' = 'Tr', 'TMT-I-wr' = 'Tw', 'PD-r' = 'P', 'MaxQuant-r' = 'Mr', "MaxQuant-wr" = 'Mw')) +
-  scale_fill_manual(values = c("TMT-I-r"="pink","TMT-I-wr"="red","PD-r"="green3","MaxQuant-r"="lightblue","MaxQuant-wr"="blue")) +
-  labs(x="",y="") +
-  # theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1))
+  scale_x_discrete(labels = new_labels) +
+  scale_fill_manual(values = color_plan) +
+  labs(x="",y="log2(Observed/Theoretical)") +
   theme(
-    panel.grid = element_blank(),
-    axis.text.x = element_text(angle = 0, hjust = 0.5),
+    # panel.grid = element_blank(),
+    axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1),
+    # axis.text.x = element_text(angle = 0, hjust = 0.5),
     axis.ticks = element_line(linewidth = 0.2)
   )
 if(ms_level=="ms3") {
   ggsave(filename = file.path(outdir, "13sp_ms3_boxplot.pdf"), width = 8, height = 3, units = "in")
+  ggsave(filename = file.path(outdir, "13sp_ms3_boxplot.png"), width = 9, height = 3, units = "in", dpi = 300)
 } else {
   ggsave(filename = file.path(outdir, "13sp_ms2_boxplot.pdf"), width = 8, height = 3, units = "in")
+  ggsave(filename = file.path(outdir, "13sp_ms2_boxplot.png"), width = 9, height = 3, units = "in", dpi = 300)
 }
 
 
