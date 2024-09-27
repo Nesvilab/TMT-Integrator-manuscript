@@ -36,7 +36,7 @@ median_normalization <- function(data,
   }))
   
   if (log2) {
-    data[,sample_cols] <- apply(data[,sample_cols], c(1,2), function(x) 2^x)  
+    data[,sample_cols] <- apply(data[,sample_cols], c(1,2), function(x) ifelse(is.na(x), NA, 2^x))  
   }
   
   return(data)
@@ -83,16 +83,16 @@ tmti_d_flt <- tmti_d %>%
   dplyr::select(ID, all_of(sl$prot_aliquot))
 
 colnames(tmti_d_flt)[2:ncol(tmti_d_flt)] <- sl$caseID
-
+tmti_d_flt[, -1] <- 2^(tmti_d_flt[, -1])
 
 # ------
 # Plot venndiagram for protein overlap
 # ------
-dlist <- list("TMT-Integator"=tmti_d_flt$ID, "MaxQuant"=mq_d_flt$ID)
-pdf(file = file.path(outdir, "ccRcc_prot_venn.pdf"), height = 4, width = 4)
+dlist <- list("FragPipe"=tmti_d_flt$ID, "MaxQuant"=mq_d_flt$ID)
+# pdf(file = file.path(outdir, "ccRcc_prot_venn.pdf"), height = 4, width = 4)
 T <- venn.diagram(
   x = dlist,
-  category.names = c(sprintf(paste0("TMT-Integator\n(", length(unique(dlist[["TMT-Integator"]])), ")")), 
+  category.names = c(sprintf(paste0("FragPipe\n(", length(unique(dlist[["FragPipe"]])), ")")), 
                      sprintf(paste0("MaxQuant\n(", length(unique(dlist[["MaxQuant"]])), ")"))),
   filename = NULL,
   lwd = 3,
@@ -113,8 +113,11 @@ T <- venn.diagram(
   margin = 0.1
 )
 grid.draw(T)
-dev.off()
+# dev.off()
 
+png(filename = file.path(outdir, "ccRcc_prot_venn.png"), height = 4, width = 4, res = 300, units = "in")
+grid.draw(T)
+dev.off()
 
 
 # ------
@@ -153,9 +156,9 @@ mq_nci_r2 <- calc_r_squared(mq_nci_qc_d_MD[, nci7_runs])
 tmti_nci_r2 <- calc_r_squared(tmti_d[, nci7_runs])
 
 nci7_r2 <- rbind(cbind("Category" = "MaxQuant", mq_nci_r2),
-                 cbind("Category" = "TMT-Integrator", tmti_nci_r2)) 
-annot_df <- data.frame("Category"=c("MaxQuant","TMT-Integrator"),
-                       "median_r2"=c(round(median(mq_nci_r2$R2),2), round(median(tmti_nci_r2$R2))))
+                 cbind("Category" = "FragPipe", tmti_nci_r2)) 
+annot_df <- data.frame("Category"=c("MaxQuant","FragPipe"),
+                       "median_r2"=c(round(median(mq_nci_r2$R2),2), round(median(tmti_nci_r2$R2),2)))
 
 p1 <- ggplot(nci7_r2, aes(x = Category, y = R2, color = Category)) +
   geom_boxplot() +
@@ -169,7 +172,7 @@ p1 <- ggplot(nci7_r2, aes(x = Category, y = R2, color = Category)) +
   annotate(
     "text",
     x = annot_df$Category[2],
-    y = annot_df$median_r2[2] - 0.03,
+    y = annot_df$median_r2[2],
     label = paste0("R2 = ", annot_df$median_r2[2], "\nn = ", length(unique(nci7_r2$pair)))
   ) +
   labs(x = "NCI") +
@@ -182,9 +185,9 @@ p1 <- ggplot(nci7_r2, aes(x = Category, y = R2, color = Category)) +
 mq_qc_r2 <- calc_r_squared(mq_nci_qc_d_MD[, qc_runs])
 tmti_qc_r2 <- calc_r_squared(tmti_d[, qc_runs])
 qc_r2 <- rbind(cbind("Category" = "MaxQuant", mq_qc_r2), 
-               cbind("Category" = "TMT-Integrator", tmti_qc_r2)) 
-annot_df <- data.frame("Category"=c("MaxQuant","TMT-Integrator"),
-                       "median_r2"=c(round(median(mq_qc_r2$R2),2), round(median(tmti_qc_r2$R2))))
+               cbind("Category" = "FragPipe", tmti_qc_r2)) 
+annot_df <- data.frame("Category"=c("MaxQuant","FragPipe"),
+                       "median_r2"=c(round(median(mq_qc_r2$R2),2), round(median(tmti_qc_r2$R2),2)))
 
 p2 <- ggplot(qc_r2, aes(x = Category, y = R2, color = Category)) +
   geom_boxplot() +
@@ -193,13 +196,14 @@ p2 <- ggplot(qc_r2, aes(x = Category, y = R2, color = Category)) +
     "text",
     x = annot_df$Category[1],
     y = annot_df$median_r2[1],
-    label = paste0("R2 = ", annot_df$median_r2[1], "\nn = ", length(unique(qc_r2$pair)))
+    # label = paste0(sprintf("R^2 = "), annot_df$median_r2[1], "\nn = ", length(unique(qc_r2$pair)))
+    label = expression(paste("R^2 = ", annot_df$median_r2[1], "\nn = ", length(unique(qc_r2$pair))))
   ) +
   annotate(
     "text",
     x = annot_df$Category[2],
-    y = annot_df$median_r2[2] - 0.03,
-    label = paste0("R2 = ", annot_df$median_r2[2], "\nn = ", length(unique(qc_r2$pair)))
+    y = annot_df$median_r2[2],
+    label = paste0("R^2 = ", annot_df$median_r2[2], "\nn = ", length(unique(qc_r2$pair)))
   ) +
   labs(x = "QC") +
   coord_cartesian(ylim = c(NA, 1)) +
@@ -209,7 +213,7 @@ p2 <- ggplot(qc_r2, aes(x = Category, y = R2, color = Category)) +
 
 ggpubr::ggarrange(plotlist = list("NCI" = p1, "QC" = p2), nrow = 1, align = "h")
 ggsave(filename = file.path(outdir, "ccRcc_r2_boxplot.pdf"), height = 4, width = 5, units = "in")
-
+ggsave(filename = file.path(outdir, "ccRcc_r2_boxplot.png"), height = 3, width = 4, units = "in", dpi = 300)
 
 
 
