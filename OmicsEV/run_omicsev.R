@@ -22,7 +22,7 @@ library(tidyverse)
 library(stringr)
 library(OmicsEV)
 
-setwd("/storage/yufe/share/for_Alexey/TMT-Integrator_paper/scripts/from_Hui-Yin/R_scripts/OmicsEV/files")
+setwd("/storage/yufe/share/for_Alexey/TMT-Integrator_paper/scripts/R_scripts/OmicsEV/files")
 
 print("Generating sample_list.tsv from the col_annot.tsv")
 sl <- fread("col_annot.tsv", stringsAsFactors = F, data.table = F)
@@ -61,12 +61,6 @@ for (i in seq(1, length(inputList))) {
   colnames(al_tmt) <- c("ID", cols$caseID)
   al_tmt[,-1] <- 2^(al_tmt[, -1]) # TMT table's intensity has log2 transferred.
 
-  # # CPT0081990003 (C3N-00646-T) and CPT0086890003 (C3L-01836-N) are mislabeled. Should be switched.
-  # wt <- which(colnames(al_tmt)=="C3N-00646-T")
-  # wn <- which(colnames(al_tmt)=="C3L-01836-N")
-  # colnames(al_tmt)[wt] <- "C3L-01836-N"
-  # colnames(al_tmt)[wn] <- "C3N-00646-T"
-
   write.table(al_tmt, outputList[i], quote = F, row.names = F, sep = "\t")
 }
 
@@ -85,15 +79,15 @@ print("Processing MaxQuant tables")
 inputList <- c("/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/w/maxquant-normalization-none/txt/proteinGroups.txt",
                "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/w/maxquant-reference-channel-ratio/txt/proteinGroups.txt",
                "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/w/maxquant-virtual-channel-ratio/txt/proteinGroups.txt",
-               "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/w/maxquant-reference-channel-weighted/txt/proteinGroups.txt"
-               # "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/ccRCC/w/maxquant-virtual-channel-weighted/txt/proteinGroups.txt"
+               "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/w/maxquant-reference-channel-weighted/txt/proteinGroups.txt",
+               "/storage/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/w/maxquant-virtual-channel-weighted/txt/proteinGroups.txt"
 )
 
-outputList <- c("datasets2/MQ_NoNorm.tsv",
-                "datasets2/MQ-RefRatio.tsv",
-                "datasets2/MQ-VirtualRatio.tsv",
-                "datasets2/MQ-RefWeightedRatio.tsv"
-                # "datasets2/MQ-VirtualWeightedRatio.tsv"
+outputList <- c("datasets2/MQ_NoNorm",
+                "datasets2/MQ-RefRatio",
+                "datasets2/MQ-VirtualRatio",
+                "datasets2/MQ-RefWeightedRatio",
+                "datasets2/MQ-VirtualWeightedRatio"
 )
 
 for (i in seq(1, length(inputList))) {
@@ -122,7 +116,18 @@ for (i in seq(1, length(inputList))) {
   colnames(d_flt)[2:ncol(d_flt)] <- sl$caseID
   d_flt[d_flt == 0] <- NA
 
-  write.table(d_flt, outputList[i], quote = F, row.names = F, sep = "\t")
+  # MaxQuant's original resulat is bad, so need to perform an additional median normalization
+  tt <- apply(d_flt[, 2:ncol(d_flt)], c(1, 2), function(x) ifelse(x>0, log2(x), NA))
+  channel_medians <- apply(tt, 2, function(x) median(x, na.rm = T))
+  global_median <- median(unlist(tt), na.rm = T)
+  tt<- do.call(cbind, lapply(1:ncol(tt), function(i) {
+    return(tt[, i] - channel_medians[i] + global_median)
+  }))
+  d_flt_normalized <- d_flt
+  d_flt_normalized[, 2:ncol(d_flt_normalized)] <- apply(tt, c(1, 2), function(x) 2^x)
+
+  write.table(d_flt, paste0(outputList[i], ".tsv"), quote = F, row.names = F, sep = "\t")
+  write.table(d_flt_normalized, paste0(outputList[i], "-normalized.tsv"), quote = F, row.names = F, sep = "\t")
 }
 
 run_omics_evaluation(data_dir = "datasets2/",
@@ -134,5 +139,5 @@ run_omics_evaluation(data_dir = "datasets2/",
                      class_for_cor = "Tumor",
                      class_for_fun = "Tumor",
                      class_for_ml = NULL,
-                     use_existing_data=TRUE)
+                     use_existing_data=FALSE)
 
