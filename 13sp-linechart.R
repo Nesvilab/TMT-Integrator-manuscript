@@ -7,11 +7,9 @@ library(scales)
 outdir <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/Figures/13sp"
 if(!dir.exists(outdir)) dir.create(outdir, recursive = T)
 
-# ms_level <- "ms2"
-# combined_ratio_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/Figures/13sp/13sp-ms2.tsv"
-ms_level <- "ms3"
-combined_ratio_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/Figures/13sp/13sp-ms3.tsv"
 
+flist <- list("ms2"="Z:/yufe/share/for_Alexey/TMT-Integrator_paper/Figures/13sp/13sp-ms2.tsv",
+              "ms3"="Z:/yufe/share/for_Alexey/TMT-Integrator_paper/Figures/13sp/13sp-ms3.tsv")
 
 #-----
 # Function for counting vaild values, calculating SD and SE
@@ -65,71 +63,81 @@ summarySE <- function(data = NULL,
 #-----
 # Reshape and filter the ratio data
 #-----
-df <- read.table(combined_ratio_file, header=T, sep="\t", fill = TRUE, stringsAsFactors = F, check.names = F)
-rownames(df) <- df[,1]
-df <- df[,-1] 
-
-if (ms_level=="2") {
-  mdf <- rbind(cbind(df[,1],"FragPipe",df[,2]),
-               cbind(df[,1],"FragPipe-wr",df[,3]), 
-               cbind(df[,1],"PD",df[,4]),
-               cbind(df[,1],"MaxQuant",df[,5]),
-               cbind(df[,1],"MaxQuant-wr",df[,6]))
-} else {
-  mdf <- rbind(cbind(df[,1],"FragPipe",df[,2]),
-               cbind(df[,1],"FragPipe-wr",df[,3]), 
-               cbind(df[,1],"PD",df[,4]),
-               cbind(df[,1],"MaxQuant",df[,5]))
+for(ms_level in names(flist)) {
+  print(paste0("working on ", ms_level))
+  combined_ratio_file <- flist[[ms_level]]
+  
+  df <- read.table(combined_ratio_file, header=TRUE, sep="\t", fill = TRUE, stringsAsFactors = F, check.names = F)
+  rownames(df) <- df[,1]
+  df <- df[,-1] 
+  
+  if (ms_level=="ms2") {
+    mdf <- rbind(cbind(df[,1],"FragPipe",df[,2]),
+                 cbind(df[,1],"FragPipe-wr",df[,3]), 
+                 cbind(df[,1],"PD",df[,4]),
+                 cbind(df[,1],"MaxQuant",df[,5]),
+                 cbind(df[,1],"MaxQuant-wr",df[,6]))
+  } else {
+    mdf <- rbind(cbind(df[,1],"FragPipe",df[,2]),
+                 cbind(df[,1],"FragPipe-wr",df[,3]), 
+                 cbind(df[,1],"PD",df[,4]),
+                 cbind(df[,1],"MaxQuant",df[,5]))
+  }
+  
+  colnames(mdf) <- c("Theoretical","Category", "Ratios")
+  
+  mdf <- as.data.frame(mdf)
+  mdf$Ratios <- as.numeric(as.character(mdf$Ratios))
+  mdf$Theoretical <- as.numeric(as.character(mdf$Theoretical))
+  tgc <- summarySE(mdf, measurevar="Ratios", groupvars=c("Theoretical","Category"))
+  tgc <- subset(tgc, N>=5 & Theoretical>='1')
+  
+  
+  #-----
+  # Plot figure
+  #-----
+  colors <- hue_pal()(5)
+  color_plan <- c("MaxQuant"=colors[1],"MaxQuant-wr"=colors[2],"FragPipe"=colors[3],"FragPipe-wr"=colors[4],"PD"=colors[5])
+  
+  
+  pd <- position_dodge(0.1) # move them .05 to the left and right
+  ggplot(tgc, aes(x=Theoretical, y=Ratios, colour=Category)) + 
+    geom_abline(intercept = 0, slope = 1, color="grey", linetype="dashed", linewidth=0.5) +
+    geom_line(position=pd, size=1, aes(colour=Category)) +
+    # geom_point(aes(fill=Category), position=pd, size=1, shape=21)+
+    geom_point(position=pd, size=2, shape=21, fill="white")+
+    annotate("text", 
+             x = 5, y = 38, 
+             label = toupper(ms_level), 
+             color = "black", size = 4) +
+    scale_color_manual(values = color_plan) +
+    # scale_linetype_manual(values=c("MaxQuant"="solid", "MaxQuant-wr"="dashed","PD"="solid","FragPipe"="solid", "FragPipe-wr"="dashed"))+
+    xlab("Theoretical Ratios") +
+    ylab("Median Observed Ratio") + 
+    xlim(0, 41) +
+    ylim(0, 41) +
+    theme(
+      # panel.background = element_rect(fill = 'white', color = 'grey'), 
+      text = element_text(size=12),
+      # panel.grid.major = element_blank(), 
+      # panel.grid.minor = element_blank(),
+      axis.ticks = element_line(linewidth = 0.5)
+    ) +
+    coord_fixed(ratio = 1) 
+  
+  if(ms_level=="ms3") {
+    ggsave(filename = file.path(outdir, "13sp_ms3_linechart.pdf"), width = 4, height = 2.6, units = "in")
+    ggsave(filename = file.path(outdir, "13sp_ms3_linechart.png"), width = 5, height = 4, units = "in", dpi = 300)
+  } else {
+    ggsave(filename = file.path(outdir, "13sp_ms2_linechart.pdf"), width = 4, height = 2.6, units = "in")
+    ggsave(filename = file.path(outdir, "13sp_ms2_linechart.png"), width = 5, height = 4, units = "in", dpi = 300)
+  }
+  
 }
 
-colnames(mdf) <- c("Theoretical","Category", "Ratios")
-
-mdf <- as.data.frame(mdf)
-mdf$Ratios <- as.numeric(as.character(mdf$Ratios))
-mdf$Theoretical <- as.numeric(as.character(mdf$Theoretical))
-tgc <- summarySE(mdf, measurevar="Ratios", groupvars=c("Theoretical","Category"))
-tgc <- subset(tgc, N>=5 & Theoretical>='1')
 
 
-#-----
-# Plot figure
-#-----
-colors <- hue_pal()(5)
-color_plan <- c("MaxQuant"=colors[1],"MaxQuant-wr"=colors[2],"FragPipe"=colors[3],"FragPipe-wr"=colors[4],"PD"=colors[5])
 
-
-pd <- position_dodge(0.1) # move them .05 to the left and right
-ggplot(tgc, aes(x=Theoretical, y=Ratios, colour=Category)) + 
-  geom_abline(intercept = 0, slope = 1, color="grey", linetype="dashed", linewidth=1) +
-  geom_line(position=pd, size=1, aes(colour=Category)) +
-  # geom_point(aes(fill=Category), position=pd, size=1, shape=21)+
-  geom_point(position=pd, size=2, shape=21, fill="white")+
-  annotate("text", 
-           x = 5, y = 38, 
-           label = toupper(ms_level), 
-           color = "black", size = 4) +
-  scale_color_manual(values = color_plan) +
-  # scale_linetype_manual(values=c("MaxQuant"="solid", "MaxQuant-wr"="dashed","PD"="solid","FragPipe"="solid", "FragPipe-wr"="dashed"))+
-  xlab("Theoretical Ratios") +
-  ylab("Median Observed Ratio") + 
-  xlim(0, 41) +
-  ylim(0, 41) +
-  theme(
-    # panel.background = element_rect(fill = 'white', color = 'grey'), 
-    text = element_text(size=12),
-    # panel.grid.major = element_blank(), 
-    # panel.grid.minor = element_blank(),
-    axis.ticks = element_line(linewidth = 0.5)
-  ) +
-  coord_fixed(ratio = 1) 
-
-if(ms_level=="ms3") {
-  ggsave(filename = file.path(outdir, "13sp_ms3_linechart.pdf"), width = 4, height = 3, units = "in")
-  ggsave(filename = file.path(outdir, "13sp_ms3_linechart.png"), width = 5, height = 4, units = "in", dpi = 300)
-} else {
-  ggsave(filename = file.path(outdir, "13sp_ms2_linechart.pdf"), width = 4, height = 3, units = "in")
-  ggsave(filename = file.path(outdir, "13sp_ms2_linechart.png"), width = 5, height = 4, units = "in", dpi = 300)
-}
 
 
 
