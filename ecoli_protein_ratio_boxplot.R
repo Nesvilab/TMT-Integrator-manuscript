@@ -41,8 +41,12 @@ ecoli_ratios <- sapply(1:ncol(combn_plans), function(i) {
 })
 
 
+colors <- hue_pal()(5)
+color_plan <- c("FragPipe"=colors[3],"FragPipe-wr"=colors[4])
+new_labels <- c('FragPipe' = 'FragPipe', 'FragPipe-wr' = 'FragPipe-wr')  
 
 
+dlist <- list()
 for(ms_level in names(filelist)) {
   print(paste0("working on ", ms_level))
   tmti_ratio_file <- filelist[[ms_level]]["FragPipe"]
@@ -113,10 +117,6 @@ for(ms_level in names(filelist)) {
   # ------
   # Plot main figure: original protein ratio scale without outliers
   # ------
-  colors <- hue_pal()(5)
-  color_plan <- c("FragPipe"=colors[3],"FragPipe-wr"=colors[4])
-  new_labels <- c('FragPipe' = 'FragPipe', 'FragPipe-wr' = 'FragPipe-wr')  
-  
   theme_set(theme_bw(12))
   ggplot(ecoli_ratios_df, aes(x=Category, y=Theoretical, fill=Category)) +
     stat_boxplot(geom ='errorbar', width = 0.4, linewidth = 0.5) +
@@ -153,25 +153,41 @@ for(ms_level in names(filelist)) {
     labs(x="",y="log2(Protein ratios)",title = paste0("E. coli proteins (",toupper(ms_level), ")")) +
     theme(
       legend.position = "none",
-      axis.text.x = element_text(angle = 0, hjust = 0.5),
+      axis.title = element_text(size = 14),
+      axis.text = element_text(size = 12),
       axis.ticks = element_line(linewidth = 0.2)
     )    
   
-  ggsave(filename = file.path(outdir, paste0("ecoli_",ms_level, "_outlier_boxplot.pdf")), width = 4, height = 6, units = "in")
-  ggsave(filename = file.path(outdir, paste0("ecoli_",ms_level, "_outlier_boxplot.png")), width = 4, height = 6, units = "in", dpi = 300)
+  ggsave(filename = file.path(outdir, paste0("ecoli_",ms_level, "_outlier_boxplot.pdf")), width = 3, height = 6, units = "in")
+  ggsave(filename = file.path(outdir, paste0("ecoli_",ms_level, "_outlier_boxplot.png")), width = 3, height = 6, units = "in", dpi = 300)
   
   
+  dlist[[ms_level]] <- ecoli_ratios_df
   write.table(ecoli_ratios_df, file = file.path(outdir, paste0("ecoli_",ms_level,"_prot_ratios.tsv")),
               sep = "\t", row.names = F, quote = F)
   
 }
 
 
+ms_level <- "MS3"
+ecoli_ratios_df <-   dlist[[ms_level]]
 
 
+ggplot(ecoli_ratios_df, aes(x=Category, y=log2(Theoretical), fill=Category)) + 
+  geom_boxplot(outlier.shape = NA, linewidth=0.25, width = 0.6, fatten = 1)  + 
+  geom_jitter(color = ecoli_ratios_df$outlier.color, width = 0.3, size=0.2) + # NA not plotted 
+  scale_x_discrete(labels = new_labels) +
+  scale_fill_manual(values = color_plan) +
+  labs(x="",y="log2(Protein ratios)",title = paste0("E. coli proteins (",toupper(ms_level), ")")) +
+  theme(
+    legend.position = "none",
+    axis.title = element_text(size = 14),
+    axis.text = element_text(size = 12),
+    axis.ticks = element_line(linewidth = 0.2)
+  )    
 
-
-
+ggsave(filename = file.path(outdir, paste0("ecoli_",ms_level, "_outlier_boxplot.pdf")), width = 3, height = 6, units = "in")
+ggsave(filename = file.path(outdir, paste0("ecoli_",ms_level, "_outlier_boxplot.png")), width = 3, height = 6, units = "in", dpi = 300)
 
 
 
