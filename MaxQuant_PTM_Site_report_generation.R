@@ -5,33 +5,13 @@ library(doParallel)
 
 
 
-outdir <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/Figures/ccRcc_phospho"
+outdir <- "Z:/dengya/projects/tmt-integrator/Figures/ccRCC_phosphos"
 if(!dir.exists(outdir)) dir.create(outdir, recursive = T)
 
-mq_file <- "Z:/yufe/share/for_Alexey/TMT-Integrator_paper/ccRCC/p/maxquant-reference-channel-ratio/txt/Phospho (STY)Sites.txt"
+mq_file <- "Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_phospho/maxquant/maxquant-reference-channel-ratio/txt/Phospho (STY)Sites.txt"
+sample_info_file <- "Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_phospho/ccRcc_phospho_TMT_channel_sample_info.tsv"
 
-
-# ------
-# Make sample annotation
-# ------
-# MaxQuant sample annotation
-combined_annot <- data.frame()
-for (plex in list.files("Z:/data/CPTAC3/CCRCC/Phosphoproteome/")) {
-  if (grepl("CPTAC_CCRCC_P",plex)){
-    annot_file <- file.path("Z:/data/CPTAC3/CCRCC/Phosphoproteome/", plex, "annotation.txt")
-    annot <- data.table::fread(annot_file, header = F, data.table = F, col.names = c("channel", "prot_aliquot"))
-    annot <- annot %>% 
-      dplyr::mutate(maxquant_sample = paste0("Reporter intensity corrected ", 1:10, " ", plex)) %>%
-      dplyr::mutate(plex = as.numeric(gsub("^0","",gsub("([0-9]*)CPTAC_CCRCC_P_JHU_.*","\\1",plex))))
-    combined_annot <- rbind(combined_annot, annot)
-  }
-}
-sl <- fread("Z:/yufe/share/for_Alexey/TMT-Integrator_paper/scripts/R_scripts/OmicsEV/files/col_annot.tsv", stringsAsFactors = F, data.table = F) %>% 
-  dplyr::right_join(combined_annot, by = "prot_aliquot") %>%
-  dplyr::mutate(caseID = ifelse(!is.na(caseID), caseID, prot_aliquot)) %>%
-  dplyr::mutate(maxquant_sample = gsub("20CPTAC_CCRCC_P_JHU_20180619", "20CPTAC_CCRCC_P_JHU_20180531", maxquant_sample)) 
-write.table(sl, file = file.path(outdir, "ccRcc_TMT_channel_sample_info.tsv"), quote = F, row.names = F, sep = "\t")
-
+sl <- fread(sample_info_file, stringsAsFactors = F, data.table = F)
 
 # ------
 # Process MaxQuant Phospho (STY)Sites.txt to generate both multi-site and single-site reports
