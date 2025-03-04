@@ -1,6 +1,6 @@
 # R scripts to generate figures in the TMT-Integrator paper
 
-*Analysis of data from isobaric labeling-based proteomic experiments using TMT-Integrator and FragPipe computational platform*
+## **Analysis of data from isobaric labeling-based proteomic experiments using TMT-Integrator and FragPipe computational platform**
 
 
 In the TMT-Integrator paper, we used three datasets for performance evaluations, including Clear cell renal cell carcinoma (ccRCC) whole proteome and phosphoproteome datasets and E. coli spike-in dataset (PXD005486). The scripts are primarily organized by dataset, while keeping the OmicsEV scripts and the script for generating a single-site report from MaxQuant Phospho (STY) Sites.txt as separate files.
