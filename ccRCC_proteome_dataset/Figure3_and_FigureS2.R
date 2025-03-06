@@ -246,28 +246,29 @@ combined_cor$dataSet <- factor(combined_cor$dataSet, levels = selected_methods)
 
 # for main figure 
 main_methods <- c("FP-RefRatio-MD","FP-VirtualRatio-MD",'MQ-NoNorm-MD','MQ-RefRatio-MD','MQ-VirtualRatio-MD')
+# main_methods <- c("FP-RefRatio","FP-RefRatio-MD","FP-VirtualRatio-MD",
+#                   "MQ-NoNorm","MQ-NoNorm-MD","MQ-RefRatio-MD","MQ-VirtualRatio-MD")
 # for suppl figure (TODO: try non-MD instead of using rest ones)
 rest_methods <- setdiff(selected_methods, main_methods)
 combined_cor_main <- combined_cor %>% dplyr::filter(dataSet %in% main_methods)
-combined_cor_suppl <- combined_cor %>% dplyr::filter(dataSet %in% rest_methods)
-cor_list <- list("main"=combined_cor_main, "suppl"=combined_cor_suppl)
+combined_cor_rest <- combined_cor %>% dplyr::filter(dataSet %in% c("FP-RefRatio-MD",rest_methods))
+cor_list <- list("main"=combined_cor_main, "rest"=combined_cor_rest)
 for(i in 1:length(cor_list)){
   type <- names(cor_list)[i]
   if (type=="main") {
-    custom_labels <- c('FP-RefRatio-MD' = 'FP (default)\nRefRatio\nMD',
+    custom_labels <- c(#"FP-RefRatio" = "FP\nRefRatio",
+                       'FP-RefRatio-MD' = 'FP\nRefRatio\nMD',
                        'FP-VirtualRatio-MD' = 'FP\nVirtualRatio\nMD',
-                       'MQ-NoNorm-MD' = 'MQ\nnon-norm\nMD',
+                       'MQ-NoNorm-MD' = 'MQ\nNoNorm\nMD',
                        'MQ-RefRatio-MD' = 'MQ\nRefRatio\nMD',
                        'MQ-VirtualRatio-MD' = 'MQ\nVirtualRatio\nMD')
   } else {
-    custom_labels <- c('FP-RefRatio' = 'FP (default)\nRefRatio\nnon-MD',
-                       'FP-RefRatio-Weighted-MD' = 'FP\nRefRatio-Weighted\nMD',
-                       'MQ-NoNorm' = 'MQ (default)\nnon-norm\nnon-MD',
-                       'MQ-RefRatio-Weighted-MD' = 'MQ\nRefRatio-Weighted\nMD')
-    # custom_labels <- c('FP-RefRatio-MD' = 'FP (default)\nRefRatio\nMD',
-    #                    'MQ-NoNorm' = 'MQ (default)\nnon-norm\nnon-MD',
-    #                    'MQ-RefRatio' = 'MQ\nRefRatio\nnon-MD',
-    #                    'MQ-VirtualRatio' = 'MQ\nVirtualRatio\nnon-MD')
+    custom_labels <- c("FP-RefRatio" = "FP\nRefRatio",
+                       'MQ-NoNorm' = 'MQ\nNoNorm\n\n(default)',
+                       'MQ-RefRatio-Weighted-MD' = 'MQ\nRefRatio-Weighted\nMD',
+                       'MQ-RefRatio' = 'MQ\nRefRatio',
+                       'MQ-VirtualRatio' = 'MQ\nVirtualRatio',
+                       "FP-RefRatio-Weighted-MD" = 'FP\nRefRatio-Weighted\nMD')
   }
   cor_df <- cor_list[[i]] %>%
     dplyr::filter(dataSet %in% names(custom_labels))
@@ -292,9 +293,9 @@ for(i in 1:length(cor_list)){
           panel.grid.major = element_line(color="grey90", linewidth = 0.3),  
           text = element_text(color="black")) +
     facet_wrap(~type, ncol = 1, scales = "free_y") 
-  h <- ifelse(type=="MD", 6, 5)
-  ggsave(filename = file.path(outdir, paste0("RNA-prot_correlation_",type,".pdf")), width = 5, height = h, units = "in")
-  ggsave(filename = file.path(outdir, paste0("RNA-prot_correlation_",type,".png")), dpi = 300, width = 5, height = h, units = "in")
+  h <- ifelse(type=="main", 5.8, 5.8)
+  ggsave(filename = file.path(outdir, paste0("RNA-prot_correlation_",type,".pdf")), width = 5.2, height = h, units = "in")
+  ggsave(filename = file.path(outdir, paste0("RNA-prot_correlation_",type,".png")), dpi = 300, width = 5.2, height = h, units = "in")
 }
 
 
@@ -346,7 +347,9 @@ get_combined_R2_data <- function(dlist,
 sample_groups <- sl_common[,c("type","caseID")]
 sample_groups <- lapply(split(sample_groups$caseID, sample_groups$type), c)
 
+rownames(mq_nonorm) <- mq_nonorm$ID
 rownames(mq_nonorm_MD) <- mq_nonorm_MD$ID
+rownames(mq_refRatio_MD) <- mq_refRatio_MD$ID
 rownames(fp_ratio) <- fp_ratio$ID
 rownames(fp_abn) <- fp_abn$ID
 
@@ -366,6 +369,12 @@ for(type in c("NCI","QC")) {
     dplyr::filter(rowSums(is.na(.)) < ncol(.))  
   dlist[[paste0("MQ_NonNorm_", type)]] <- mq_nonorm_MD_sub
   print(nrow(na.omit(mq_nonorm_MD_sub)))
+  
+  mq_nonorm_sub <- mq_nonorm %>%
+    dplyr::select(all_of(sample_list)) %>%
+    dplyr::filter(rowSums(is.na(.)) < ncol(.))  
+  dlist[[paste0("MQ_NonNorm_None_", type)]] <- mq_nonorm_sub
+  print(nrow(na.omit(mq_nonorm_sub)))
   
   fp_abn_sub <- fp_abn %>%
     dplyr::select(all_of(sample_list)) %>%
@@ -394,7 +403,8 @@ r2_combined$Category <- gsub("_QC|_NCI","",r2_combined$Category)
 r2_combined$Type <- factor(r2_combined$Type, levels = c("NCI","QC"))
 
 r2_median_abn <- r2_combined %>%
-  dplyr::filter(Category %in% c("MQ_NonNorm","FP_abundance")) %>%
+  # dplyr::filter(Category %in% c("MQ_NonNorm","MQ_NonNorm_None","FP_abundance")) %>%
+  dplyr::filter(Category %in% c("MQ_NonNorm_None","FP_abundance")) %>%
   dplyr::group_by(Category, Type) %>%
   dplyr::summarise(median_r2=median(R2, na.rm = TRUE),
                    max_r2=max(R2, na.rm = TRUE), 
@@ -420,14 +430,16 @@ r2_median_ratio <- r2_combined %>%
   dplyr::mutate(feature_count=gsub("# ss: ","",feature_count))
 
 
-color_plan <- c("FP_abundance"="#F8766D", "FP_ratio"="#D89000", "MQ_NonNorm"="#00BF7D", "MQ_RefRatio"="#00B0F6")
-ggplot(r2_combined[r2_combined$Category %in% c("MQ_NonNorm","FP_abundance"),], aes(x=Category, y=R2, color=Category)) +
+color_plan <- c("FP_abundance"="#F8766D", "FP_ratio"="#D89000", "MQ_NonNorm"="#00BF7D", "MQ_NonNorm_None"="#00BF7D", "MQ_RefRatio"="#00B0F6")
+# ggplot(r2_combined[r2_combined$Category %in% c("MQ_NonNorm","MQ_NonNorm_None","FP_abundance"),], aes(x=Category, y=R2, color=Category)) +
+ggplot(r2_combined[r2_combined$Category %in% c("MQ_NonNorm_None","FP_abundance"),], aes(x=Category, y=R2, color=Category)) +
   geom_boxplot(position = position_dodge(width = 0.8), width=0.7, outlier.shape = NA, linewidth = 0.35) +
-  geom_jitter(aes(color=Category, fill=Category),
-              position = position_jitterdodge(jitter.width = 0.5), size = 1, alpha = 0.7) +
+  geom_jitter(aes(color=Category),
+              shape = 16, 
+              position = position_jitterdodge(jitter.width = 0.5), size = 1.5, alpha = 0.5) +
   geom_text(data = r2_median_abn[!grepl("FP_abundance",r2_median_abn$Category),],
             aes(x = Category,
-                y = max_r2+0.01,
+                y = median_r2-0.04,
                 label = paste0(sprintf("Median: %.2f", median_r2)),
                 color = Category),
             position = position_dodge(width = 0.8),
@@ -440,7 +452,11 @@ ggplot(r2_combined[r2_combined$Category %in% c("MQ_NonNorm","FP_abundance"),], a
             position = position_dodge(width = 0.8),
             size = 2.5, vjust = 0.25, color = "black") +
   scale_color_manual(values = color_plan) +
-  scale_x_discrete(labels = c("FP_abundance"='FP (default)\nRefRatio\nMD',"MQ_NonNorm"='MQ\nnon-norm\nMD')) +
+  # scale_x_discrete(labels = c("FP_abundance"='FP (default)\nRefRatio\nMD',
+  #                             "MQ_NonNorm"='MQ\nnon-norm\nMD',
+  #                             "MQ_NonNorm_None"='MQ (default)\nnon-norm\n')) +
+  scale_x_discrete(labels = c("FP_abundance"='FP\nRefRatio\nMD',
+                              "MQ_NonNorm_None"='MQ\nNoNorm')) +
   labs(x = "", y = expression("R"^2)) +
   facet_grid(~Type) +
   theme_classic() +
@@ -454,26 +470,27 @@ ggsave(filename = file.path(outdir, "abundance_R2_boxplot.pdf"), width = 4, heig
 ggsave(filename = file.path(outdir, "abundance_R2_boxplot.png"), dpi = 300, width = 4, height = 3.2, units = "in")
 
 
-ggplot(r2_combined[!(r2_combined$Category %in% c("MQ_NonNorm","FP_abundance")),], aes(x=Category, y=R2, color=Category)) +
+ggplot(r2_combined[r2_combined$Category %in% c("MQ_RefRatio","FP_ratio"),], aes(x=Category, y=R2, color=Category)) +
   geom_boxplot(position = position_dodge(width = 0.8), width=0.7, outlier.shape = NA, linewidth = 0.35) +
-  geom_jitter(aes(color=Category, fill=Category),
-              position = position_jitterdodge(jitter.width = 0.5), size = 1, alpha = 0.7) +
+  geom_jitter(aes(color=Category),
+              shape = 16, 
+              position = position_jitterdodge(jitter.width = 0.5), size = 1.5, alpha = 0.5) +
   geom_text(data = r2_median_ratio[grepl("QC",r2_median_ratio$Type),],
             aes(x = Category,
                 y = max_r2+0.01,
-                label = paste0("proteins: ",feature_count,"\n",sprintf("Median: %.2f", median_r2)),
+                label = sprintf("Median: %.2f", median_r2),
                 color = Category),
             position = position_dodge(width = 0.8),
             size = 2.5, vjust = 0.25, color = "black") +
   geom_text(data = r2_median_ratio[grepl("NCI",r2_median_ratio$Type),],
             aes(x = Category,
                 y = min_r2-0.02,
-                label = paste0("proteins: ",feature_count,"\n",sprintf("Median: %.2f", median_r2)),
+                label = sprintf("Median: %.2f", median_r2),
                 color = Category),
             position = position_dodge(width = 0.8),
             size = 2.5, vjust = 0.25, color = "black") +
   scale_color_manual(values = color_plan) +
-  scale_x_discrete(labels = c("FP_ratio"="FP (ratio report)\nRefRatio\nMD","MQ_RefRatio"="MQ\nRefRatio\nMD")) +
+  scale_x_discrete(labels = c("FP_ratio"="FP\nRefRatio\nMD\n(ratio report)","MQ_RefRatio"="MQ\nRefRatio\nMD")) +
   ylim(min(r2_median_ratio$min_r2)-0.03, max(r2_median_ratio$max_r2)+0.03) +
   labs(x = "", y = expression("R"^2)) +
   facet_grid(~Type) +
