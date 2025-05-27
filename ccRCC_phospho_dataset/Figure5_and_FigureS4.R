@@ -35,12 +35,10 @@ mq <- read.delim(mq_file, check.names = FALSE) %>%
 
 fp_abn <- read.delim(fp_abundance_file, check.names = FALSE) %>%
   dplyr::select(Index, all_of(sl_common$prot_aliquot)) %>%
-  # dplyr::mutate(across(2:ncol(.), ~ 2^.)) %>%  # reverse log2 transformation
   dplyr::rename_with(~ sl_common$caseID[match(., sl_common$prot_aliquot)], starts_with("CPT00"))
 
 fp_ratio <- read.delim(fp_ratio_file, check.names = FALSE) %>%
   dplyr::select(Index, all_of(sl_common$prot_aliquot)) %>%
-  # dplyr::mutate(across(2:ncol(.), ~ 2^.)) %>%  # reverse log2 transformation
   dplyr::rename_with(~ sl_common$caseID[match(., sl_common$prot_aliquot)], starts_with("CPT00"))
 
 colors <- scales::hue_pal()(10)
@@ -233,7 +231,7 @@ plot_PCA <- function(d,
     theme_bw() +
     theme(
       legend.position = legend_position,
-      legend.margin = margin(t = 0),  # reduce top margin between the plot and the legend
+      legend.margin = margin(t = 0),  
       legend.spacing.y = unit(0, "cm"),
       axis.line = element_blank(),
       panel.border = element_rect(color = "black", fill = NA, linewidth = 0.35),
@@ -486,10 +484,10 @@ plot_cv_bar <- function(df, type="NCI") {
   df <- cv_df
   df$CV_grouped <- ifelse(df$CV > 100, 100, df$CV)
   df$group <- cut(df$CV_grouped, 
-                  breaks = seq(0, 100, by = 20),  # define the break points at 10, 20, ..., 100
+                  breaks = seq(0, 100, by = 20),  
                   labels = c("<20%","20%~40%","40%~60%","60%~80%",">80%"), 
                   right = TRUE, # include the right endpoint 
-                  include.lowest = TRUE)  # include the lowest value (e.g., 0)
+                  include.lowest = TRUE)  # include the lowest value 
   bar_counts <- df %>% 
     dplyr::group_by(tool, group) %>% 
     dplyr::summarise(count=n(), .groups = "drop") %>%

@@ -113,20 +113,20 @@ MQ_ms2_MD_data <- MQ_ms2_None_data %>%
   { median_normalization(data = ., sample_cols = channels) } %>% # apply median normalization
   dplyr::mutate(across(all_of(channels), ~ 2^.x)) # reverse log2 for ratio values post median centering
 MQ_ms2_weighted_MD_data <- process_MaxQuant_report(ms2_MQ_weighted_file) %>% 
-  dplyr::mutate(across(all_of(channels), ~ ifelse(.x>0, log2(.x), NA))) %>% # apply log2 to ratio values prior to median centering
-  { median_normalization(data = ., sample_cols = channels) } %>% # apply median normalization
-  dplyr::mutate(across(all_of(channels), ~ 2^.x)) # reverse log2 for ratio values post median centering
+  dplyr::mutate(across(all_of(channels), ~ ifelse(.x>0, log2(.x), NA))) %>% 
+  { median_normalization(data = ., sample_cols = channels) } %>% 
+  dplyr::mutate(across(all_of(channels), ~ 2^.x)) 
 
 MQ_ms3_None_data <- process_MaxQuant_report(ms3_MQ_ratio_file)
 MQ_ms3_weighted_None_data <- process_MaxQuant_report(ms3_MQ_weighted_file)
 MQ_ms3_MD_data <- MQ_ms3_None_data %>% 
-  dplyr::mutate(across(all_of(channels), ~ ifelse(.x>0, log2(.x), NA))) %>% # apply log2 to ratio values prior to median centering
-  { median_normalization(data = ., sample_cols = channels) } %>% # apply median normalization
-  dplyr::mutate(across(all_of(channels), ~ 2^.x)) # reverse log2 for ratio values post median centering
+  dplyr::mutate(across(all_of(channels), ~ ifelse(.x>0, log2(.x), NA))) %>% 
+  { median_normalization(data = ., sample_cols = channels) } %>% 
+  dplyr::mutate(across(all_of(channels), ~ 2^.x)) 
 MQ_ms3_weighted_MD_data <- MQ_ms3_weighted_None_data %>% 
-  dplyr::mutate(across(all_of(channels), ~ ifelse(.x>0, log2(.x), NA))) %>% # apply log2 to ratio values prior to median centering
-  { median_normalization(data = ., sample_cols = channels) } %>% # apply median normalization
-  dplyr::mutate(across(all_of(channels), ~ 2^.x)) # reverse log2 for ratio values post median centering
+  dplyr::mutate(across(all_of(channels), ~ ifelse(.x>0, log2(.x), NA))) %>% 
+  { median_normalization(data = ., sample_cols = channels) } %>% 
+  dplyr::mutate(across(all_of(channels), ~ 2^.x)) 
 
  
 
@@ -138,7 +138,7 @@ process_PD_report <- function(file) {
     dplyr::filter(`Protein FDR Confidence: Combined` == "High",
                   `Exp. q-value: Combined` < 0.05) %>%
     dplyr::rename(ID = "Gene Symbol") %>%
-    dplyr::select(ID, matches("^Abundances \\(Scaled\\): *")) %>% # select sample columns alongwith gene ID
+    dplyr::select(ID, matches("^Abundances \\(Scaled\\): *")) %>% 
     dplyr::rename_with(~ channels, .cols = -ID) 
   return(data)
 }
@@ -151,9 +151,9 @@ PD_ms2_MD_data <- PD_ms2_None_data %>%
 
 PD_ms3_None_data <- process_PD_report(ms3_PD_file)
 PD_ms3_MD_data <- PD_ms3_None_data %>% 
-  dplyr::mutate(across(all_of(channels), ~ ifelse(.x>0, log2(.x), NA))) %>% # apply log2 to ratio values prior to median centering
-  { median_normalization(data = ., sample_cols = channels) } %>% # apply median normalization
-  dplyr::mutate(across(all_of(channels), ~ 2^.x)) # reverse log2 for ratio values post median centering
+  dplyr::mutate(across(all_of(channels), ~ ifelse(.x>0, log2(.x), NA))) %>% 
+  { median_normalization(data = ., sample_cols = channels) } %>% 
+  dplyr::mutate(across(all_of(channels), ~ 2^.x)) 
 
 
 
@@ -210,7 +210,7 @@ calculate_observed_ratios <- function(data, category="FragPipe") {
   # iterate over rows in data
   for (i in seq_len(nrow(data))) {
     gene_i <- data$ID[i]
-    row_data <- data[i, channels, drop = FALSE] # Extract the row for computation
+    row_data <- data[i, channels, drop = FALSE] 
     
     # filter non-NA ratios and compute
     ratios_df <- lapply(ratio_plans, function(plan) {
@@ -824,7 +824,6 @@ summarySE <- function(data = NULL,
                       .drop = TRUE) {
   library(plyr)
   
-  # New version of length which can handle NA's: if na.rm==T, don't count them
   length2 <- function (x, na.rm = FALSE) {
     if (na.rm)
       sum(!is.na(x))
@@ -847,7 +846,6 @@ summarySE <- function(data = NULL,
     measurevar
   )
   
-  # Rename the "median" column
   datac <- rename(datac, c("median" = measurevar))
   
   datac$se <- datac$sd / sqrt(datac$N)  # Calculate standard error of the median
@@ -875,7 +873,7 @@ colors <- hue_pal()(5)
 color_plan <- c("MQ_MS2_MD"=colors[1],"MQ_MS2_weighted_MD"=colors[2],"FP_MS2_MD"=colors[3],"FP_MS2_weighted_MD"=colors[4],"PD_MS2_MD"=colors[5])
 new_labels <- c('MQ_MS2_MD' = 'MQ',"MQ_MS2_weighted_MD" = 'MQ-wr', 'FP_MS2_MD' = 'FP', 'FP_MS2_weighted_MD' = 'FP-wr', 'PD_MS2_MD' = 'PD')  
 
-pd <- position_dodge(0.1) # move them .05 to the left and right
+pd <- position_dodge(0.1) 
 p1 <- ggplot(tgc, aes(x=Theoretical, y=Observed, colour=Category)) + 
   geom_abline(intercept = 0, slope = 1, color="grey", linetype="dashed", linewidth=0.5) +
   geom_line(position=pd, size=0.5, aes(colour=Category)) +
@@ -914,7 +912,7 @@ color_plan <- c("MQ_MS3_MD"=colors[1],"FP_MS3_MD"=colors[3],"FP_MS3_weighted_MD"
 new_labels <- c('MQ_MS3_MD' = 'MQ', 'FP_MS3_MD' = 'FP', 'FP_MS3_weighted_MD' = 'FP-wr', 'PD_MS3_MD' = 'PD')  
 
 
-pd <- position_dodge(0.1) # move them .05 to the left and right
+pd <- position_dodge(0.1) 
 p2 <- ggplot(tgc, aes(x=Theoretical, y=Observed, colour=Category)) + 
   geom_abline(intercept = 0, slope = 1, color="grey", linetype="dashed", linewidth=0.5) +
   geom_line(position=pd, size=0.5, aes(colour=Category)) +
