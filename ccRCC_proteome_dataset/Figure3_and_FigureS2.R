@@ -150,8 +150,8 @@ dev.off()
 # Figure 3b and Supplementary figure 2a: PCA, requiring OmicsEV results
 # ------
 group_mapping <- sl_common[(sl_common$type %in% c("Normal","Tumor")),]
-fp_pca_res <- readRDS("Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/OmicsEV/files/FP-RefRatio-MD/data/FP-RefRatio-MD-noqc-nobatch-pca.rds")
-mq_pca_res <- readRDS("Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/OmicsEV/files/MQ-RefRatio-MD/data/MQ-RefRatio-MD-noqc-nobatch-pca.rds")
+fp_pca_res <- readRDS("Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/OmicsEV_files/FP-RefRatio-MD/data/FP-RefRatio-MD-noqc-nobatch-pca.rds")
+mq_pca_res <- readRDS("Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/OmicsEV_files/MQ-RefRatio-MD/data/MQ-RefRatio-MD-noqc-nobatch-pca.rds")
 
 plot_PCA <- function(pca_res, group_mapping=NULL) {
   pca_scores <- pca_res@scores
@@ -220,88 +220,7 @@ ggsave(filename = file.path(outdir, "MQ_pca.png"), width = 4.6, height = 4, dpi 
 
 
 # ------
-# Figure 3c and Supplementary figure 2b: violin plots for protein-RNA correlation 
-# ------
-rds_file <- "Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/OmicsEV/files/protein_rna_res.rds"
-rna_prot_cor <- readRDS(rds_file)
-selected_methods <- names(rna_prot_cor$data)
-
-combined_rna_prot_g_cor <- do.call(rbind, lapply(rna_prot_cor$data[selected_methods], function(dlist) dlist[["sample_wise"]])) %>%
-  dplyr::select(sample, cor, dataSet) %>%
-  dplyr::rename(ID = sample) %>%
-  dplyr::mutate(type="Sample-wise protein-RNA correlation") %>%
-  dplyr::mutate(norm_to_reference = sapply(dataSet, function(d) ifelse(grepl("-RefRatio",d), "+", "-"))) %>%
-  dplyr::mutate(norm_to_virtual = sapply(dataSet, function(d) ifelse(grepl("-VirtualRatio",d), "+", "-"))) %>%
-  dplyr::mutate(median_centered = sapply(dataSet, function(d) ifelse(grepl("-MD",d), "+", "-"))) 
-
-combined_rna_prot_f_cor <- do.call(rbind, lapply(rna_prot_cor$data[selected_methods], function(dlist) dlist[["feature_wise_cor_data"]])) %>%
-  dplyr::select(ID, cor, dataSet) %>% 
-  dplyr::mutate(type = "Gene-wise protein-RNA correlation") %>%
-  dplyr::mutate(norm_to_reference = sapply(dataSet, function(d) ifelse(grepl("-RefRatio",d), "+", "-"))) %>%
-  dplyr::mutate(norm_to_virtual = sapply(dataSet, function(d) ifelse(grepl("-VirtualRatio",d), "+", "-"))) %>%
-  dplyr::mutate(median_centered = sapply(dataSet, function(d) ifelse(grepl("-MD",d), "+", "-"))) 
-
-combined_cor <- rbind(combined_rna_prot_g_cor, combined_rna_prot_f_cor)
-combined_cor$dataSet <- factor(combined_cor$dataSet, levels = selected_methods)
-
-# for main figure 
-main_methods <- c("FP-RefRatio-MD","FP-VirtualRatio-MD",'MQ-NoNorm-MD','MQ-RefRatio-MD','MQ-VirtualRatio-MD')
-# main_methods <- c("FP-RefRatio","FP-RefRatio-MD","FP-VirtualRatio-MD",
-#                   "MQ-NoNorm","MQ-NoNorm-MD","MQ-RefRatio-MD","MQ-VirtualRatio-MD")
-# for suppl figure (TODO: try non-MD instead of using rest ones)
-rest_methods <- setdiff(selected_methods, main_methods)
-combined_cor_main <- combined_cor %>% dplyr::filter(dataSet %in% main_methods)
-combined_cor_rest <- combined_cor %>% dplyr::filter(dataSet %in% c("FP-RefRatio-MD",rest_methods))
-cor_list <- list("main"=combined_cor_main, "rest"=combined_cor_rest)
-for(i in 1:length(cor_list)){
-  type <- names(cor_list)[i]
-  if (type=="main") {
-    custom_labels <- c(#"FP-RefRatio" = "FP\nRefRatio",
-                       'FP-RefRatio-MD' = 'FP\nRefRatio\nMD',
-                       'FP-VirtualRatio-MD' = 'FP\nVirtualRatio\nMD',
-                       'MQ-NoNorm-MD' = 'MQ\nNoNorm\nMD',
-                       'MQ-RefRatio-MD' = 'MQ\nRefRatio\nMD',
-                       'MQ-VirtualRatio-MD' = 'MQ\nVirtualRatio\nMD')
-  } else {
-    custom_labels <- c("FP-RefRatio" = "FP\nRefRatio",
-                       'MQ-NoNorm' = 'MQ\nNoNorm\n\n(default)',
-                       'MQ-RefRatio-Weighted-MD' = 'MQ\nRefRatio-Weighted\nMD',
-                       'MQ-RefRatio' = 'MQ\nRefRatio',
-                       'MQ-VirtualRatio' = 'MQ\nVirtualRatio',
-                       "FP-RefRatio-Weighted-MD" = 'FP\nRefRatio-Weighted\nMD')
-  }
-  cor_df <- cor_list[[i]] %>%
-    dplyr::filter(dataSet %in% names(custom_labels))
-  
-  combined_cor_medians <- cor_df %>%
-    dplyr::group_by(dataSet, type) %>%
-    dplyr::summarise(median_cor=median(cor, na.rm = TRUE), .groups = "drop") 
-  
-  ggplot(cor_df, aes(x=factor(dataSet, levels = names(custom_labels)), y=cor, color=dataSet)) +
-    geom_violin(linewidth = 0.35)+
-    geom_boxplot(width=0.1)+ 
-    geom_text(data = combined_cor_medians, 
-              aes(x = factor(dataSet, levels = names(custom_labels)), y = median_cor, label = sprintf("%.2f",median_cor)),
-              size = 4, vjust = -0.2, color = "black") +
-    scale_x_discrete(labels = custom_labels) +
-    labs(x="",y="Correlation")+
-    theme_classic() +
-    theme(legend.position = "none",
-          strip.background = element_rect(fill = "grey80", color="grey80"),
-          axis.line = element_line(linewidth = 0.35),
-          axis.ticks = element_line(linewidth = 0.35),
-          panel.grid.major = element_line(color="grey90", linewidth = 0.3),  
-          text = element_text(color="black")) +
-    facet_wrap(~type, ncol = 1, scales = "free_y") 
-  h <- ifelse(type=="main", 5.8, 5.8)
-  ggsave(filename = file.path(outdir, paste0("RNA-prot_correlation_",type,".pdf")), width = 5.2, height = h, units = "in")
-  ggsave(filename = file.path(outdir, paste0("RNA-prot_correlation_",type,".png")), dpi = 300, width = 5.2, height = h, units = "in")
-}
-
-
-
-# ------
-# Figure 3d - NCI and QC pairwise correlation - R2, using log2 MD data
+# Figure 3c - NCI and QC pairwise correlation - R2, using log2 MD data
 # ------
 get_combined_R2_data <- function(dlist,
                                  max_mis_pct = 1,
@@ -503,6 +422,85 @@ ggplot(r2_combined[r2_combined$Category %in% c("MQ_RefRatio","FP_ratio"),], aes(
         text = element_text(color="black")) 
 ggsave(filename = file.path(outdir, "ratio_R2_boxplot.pdf"), width = 4, height = 3.2, units = "in")
 ggsave(filename = file.path(outdir, "ratio_R2_boxplot.png"), dpi = 300, width = 4, height = 3.2, units = "in")
+
+
+
+# ------
+# Figure 3d and Supplementary figure 2b: violin plots for protein-RNA correlation 
+# ------
+rds_file <- "Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/OmicsEV_files/protein_rna_res.rds"
+rna_prot_cor <- readRDS(rds_file)
+selected_methods <- names(rna_prot_cor$data)
+
+combined_rna_prot_g_cor <- do.call(rbind, lapply(rna_prot_cor$data[selected_methods], function(dlist) dlist[["sample_wise"]])) %>%
+  dplyr::select(sample, cor, dataSet) %>%
+  dplyr::rename(ID = sample) %>%
+  dplyr::mutate(type="Sample-wise protein-RNA correlation") %>%
+  dplyr::mutate(norm_to_reference = sapply(dataSet, function(d) ifelse(grepl("-RefRatio",d), "+", "-"))) %>%
+  dplyr::mutate(norm_to_virtual = sapply(dataSet, function(d) ifelse(grepl("-VirtualRatio",d), "+", "-"))) %>%
+  dplyr::mutate(median_centered = sapply(dataSet, function(d) ifelse(grepl("-MD",d), "+", "-"))) 
+
+combined_rna_prot_f_cor <- do.call(rbind, lapply(rna_prot_cor$data[selected_methods], function(dlist) dlist[["feature_wise_cor_data"]])) %>%
+  dplyr::select(ID, cor, dataSet) %>% 
+  dplyr::mutate(type = "Gene-wise protein-RNA correlation") %>%
+  dplyr::mutate(norm_to_reference = sapply(dataSet, function(d) ifelse(grepl("-RefRatio",d), "+", "-"))) %>%
+  dplyr::mutate(norm_to_virtual = sapply(dataSet, function(d) ifelse(grepl("-VirtualRatio",d), "+", "-"))) %>%
+  dplyr::mutate(median_centered = sapply(dataSet, function(d) ifelse(grepl("-MD",d), "+", "-"))) 
+
+combined_cor <- rbind(combined_rna_prot_g_cor, combined_rna_prot_f_cor)
+combined_cor$dataSet <- factor(combined_cor$dataSet, levels = selected_methods)
+
+# for main figure 
+main_methods <- c("FP-RefRatio-MD","FP-VirtualRatio-MD",'MQ-NoNorm-MD','MQ-RefRatio-MD','MQ-VirtualRatio-MD')
+
+rest_methods <- setdiff(selected_methods, main_methods)
+combined_cor_main <- combined_cor %>% dplyr::filter(dataSet %in% main_methods)
+combined_cor_rest <- combined_cor %>% dplyr::filter(dataSet %in% c("FP-RefRatio-MD",rest_methods))
+cor_list <- list("main"=combined_cor_main, "rest"=combined_cor_rest)
+for(i in 1:length(cor_list)){
+  type <- names(cor_list)[i]
+  if (type=="main") {
+    custom_labels <- c(
+      'FP-RefRatio-MD' = 'FP\nRefRatio\nMD',
+      'FP-VirtualRatio-MD' = 'FP\nVirtualRatio\nMD',
+      'MQ-NoNorm-MD' = 'MQ\nNoNorm\nMD',
+      'MQ-RefRatio-MD' = 'MQ\nRefRatio\nMD',
+      'MQ-VirtualRatio-MD' = 'MQ\nVirtualRatio\nMD')
+  } else {
+    custom_labels <- c("FP-RefRatio" = "FP\nRefRatio",
+                       'MQ-NoNorm' = 'MQ\nNoNorm\n\n(default)',
+                       'MQ-RefRatio-Weighted-MD' = 'MQ\nRefRatio-Weighted\nMD',
+                       'MQ-RefRatio' = 'MQ\nRefRatio',
+                       'MQ-VirtualRatio' = 'MQ\nVirtualRatio',
+                       "FP-RefRatio-Weighted-MD" = 'FP\nRefRatio-Weighted\nMD')
+  }
+  cor_df <- cor_list[[i]] %>%
+    dplyr::filter(dataSet %in% names(custom_labels))
+  
+  combined_cor_medians <- cor_df %>%
+    dplyr::group_by(dataSet, type) %>%
+    dplyr::summarise(median_cor=median(cor, na.rm = TRUE), .groups = "drop") 
+  
+  ggplot(cor_df, aes(x=factor(dataSet, levels = names(custom_labels)), y=cor, color=dataSet)) +
+    geom_violin(linewidth = 0.35)+
+    geom_boxplot(width=0.1)+ 
+    geom_text(data = combined_cor_medians, 
+              aes(x = factor(dataSet, levels = names(custom_labels)), y = median_cor, label = sprintf("%.2f",median_cor)),
+              size = 4, vjust = -0.2, color = "black") +
+    scale_x_discrete(labels = custom_labels) +
+    labs(x="",y="Correlation")+
+    theme_classic() +
+    theme(legend.position = "none",
+          strip.background = element_rect(fill = "grey80", color="grey80"),
+          axis.line = element_line(linewidth = 0.35),
+          axis.ticks = element_line(linewidth = 0.35),
+          panel.grid.major = element_line(color="grey90", linewidth = 0.3),  
+          text = element_text(color="black")) +
+    facet_wrap(~type, ncol = 1, scales = "free_y") 
+  h <- ifelse(type=="main", 5.8, 5.8)
+  ggsave(filename = file.path(outdir, paste0("RNA-prot_correlation_",type,".pdf")), width = 5.2, height = h, units = "in")
+  ggsave(filename = file.path(outdir, paste0("RNA-prot_correlation_",type,".png")), dpi = 300, width = 5.2, height = h, units = "in")
+}
 
 
 
