@@ -1048,7 +1048,7 @@ for(method in names(flist)) {
   d <- read.delim(flist[[method]], check.names = F)
   rownames(d) <- d$Index
   
-  sl <- read.delim("Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRcc_TMT_sample_annotation.tsv", sep = "\t", check.names = F)
+  sl <- read.delim("Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/ccRcc_proteome_TMT_sample_annotation.tsv", sep = "\t", check.names = F)
   sl <- sl[sl$prot_aliquot %in% colnames(d), ]
   
   d <- d %>%
