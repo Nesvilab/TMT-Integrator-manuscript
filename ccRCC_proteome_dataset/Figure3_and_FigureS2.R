@@ -45,6 +45,8 @@ median_normalization <- function(data,
     return(data[,channel_i] - med_i)
   }))
   
+  # data[,sample_cols] <- sweep(data[,sample_cols], 2, apply(data[,sample_cols], 2, median, na.rm = TRUE), FUN = "-")
+  
   if (rev_log2) {
     data[,sample_cols] <- apply(data[,sample_cols], c(1,2), function(x) ifelse(is.na(x), NA, 2^x))  
   }
@@ -62,6 +64,7 @@ mq_nonorm <- data.table::fread(mq_nonorm_file, stringsAsFactors = FALSE, data.ta
   dplyr::slice_max(`Peptide counts (razor+unique)`) %>%
   dplyr::ungroup() %>%
   dplyr::select(ID = `Gene names`, all_of(sl_common$maxquant_sample)) %>%
+  dplyr::mutate(ID = sapply(ID, function(x) strsplit(x, ";")[[1]][1])) %>%
   dplyr::rename_with(~ sl_common$caseID[match(., sl_common$maxquant_sample)], starts_with("Reporter intensity corrected")) %>%
   dplyr::mutate(across(-ID, ~ replace(., . == 0, NA))) %>%
   as.data.frame()
@@ -82,6 +85,7 @@ mq_refRatio <- data.table::fread(mq_refRatio_file, stringsAsFactors = FALSE, dat
   dplyr::slice_max(`Peptide counts (razor+unique)`) %>%
   dplyr::ungroup() %>%
   dplyr::select(ID = `Gene names`, all_of(sl_common$maxquant_sample)) %>%
+  dplyr::mutate(ID = sapply(ID, function(x) strsplit(x, ";")[[1]][1])) %>%
   dplyr::rename_with(~ sl_common$caseID[match(., sl_common$maxquant_sample)], starts_with("Reporter intensity corrected")) %>%
   dplyr::mutate(across(-ID, ~ replace(., . == 0, NA))) %>%
   as.data.frame()
@@ -91,6 +95,7 @@ mq_refRatio_MD <- median_normalization(data = mq_refRatio,
                                        sample_cols = sl_common$caseID,
                                        log2 = TRUE,
                                        rev_log2 = FALSE)
+
 
 
 # ------
@@ -104,6 +109,11 @@ fp_ratio <- data.table::fread(fp_ratio_file, stringsAsFactors = FALSE, data.tabl
   dplyr::select(ID = Index, all_of(sl_common$prot_aliquot)) %>%
   dplyr::rename_with(~ sl_common$caseID[match(., sl_common$prot_aliquot)], starts_with("CPT00"))
 
+
+# Write formatted data for revision analysis
+write.table(mq_nonorm , file = file.path(outdir, "mq_nonorm.tsv"), quote = F, sep = "\t", row.names = F)
+write.table(mq_nonorm_MD, file = file.path(outdir, "mq_nonorm_MD.tsv"), quote = F, sep = "\t", row.names = F)
+write.table(fp_abn, file = file.path(outdir, "fp_abn_MD.tsv"), quote = F, sep = "\t", row.names = F)
 
 
 # ------
