@@ -156,8 +156,9 @@ dev.off()
 
 
 
+
 # ------
-# Figure 3b and Supplementary figure 2a: PCA, requiring OmicsEV results
+# Figure 3b and Supplementary figure 2b: PCA, requiring OmicsEV results
 # ------
 group_mapping <- sl_common[(sl_common$type %in% c("Normal","Tumor")),]
 fp_pca_res <- readRDS("Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/OmicsEV_files/FP-RefRatio-MD/data/FP-RefRatio-MD-noqc-nobatch-pca.rds")
@@ -436,7 +437,7 @@ ggsave(filename = file.path(outdir, "ratio_R2_boxplot.png"), dpi = 300, width = 
 
 
 # ------
-# Figure 3d and Supplementary figure 2b: violin plots for protein-RNA correlation 
+# Figure 3d and Supplementary figure 2c: violin plots for protein-RNA correlation 
 # ------
 rds_file <- "Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/OmicsEV_files/protein_rna_res.rds"
 rna_prot_cor <- readRDS(rds_file)
