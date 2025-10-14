@@ -102,6 +102,7 @@ process_MaxQuant_report <- function(file) {
     dplyr::group_by(ID) %>%
     dplyr::slice_max(`Peptide counts (razor+unique)`) %>% # collapse to genes by retaining the one with max peptide count
     dplyr::select(ID, matches("^Reporter intensity corrected [0-9]*")) %>% # select sample columns alongwith gene ID
+    dplyr::mutate(ID = sapply(ID, function(x) strsplit(x, ";")[[1]][1])) %>%
     dplyr::rename_with(~ channels, .cols = -ID) # rename sample columns
   return(data)
 }
@@ -128,7 +129,7 @@ MQ_ms3_weighted_MD_data <- MQ_ms3_weighted_None_data %>%
   { median_normalization(data = ., sample_cols = channels) } %>% 
   dplyr::mutate(across(all_of(channels), ~ 2^.x)) 
 
- 
+
 
 # ------
 # Process PD
@@ -138,7 +139,9 @@ process_PD_report <- function(file) {
     dplyr::filter(`Protein FDR Confidence: Combined` == "High",
                   `Exp. q-value: Combined` < 0.05) %>%
     dplyr::rename(ID = "Gene Symbol") %>%
-    dplyr::select(ID, matches("^Abundances \\(Scaled\\): *")) %>% 
+    # dplyr::select(ID, matches("^Abundances \\(Scaled\\): *")) %>% 
+    dplyr::select(ID, matches("^Abundances \\(Normalized\\): *")) %>%
+    dplyr::mutate(across(2:ncol(.), ~ as.numeric(trimws(.)))) %>%   
     dplyr::rename_with(~ channels, .cols = -ID) 
   return(data)
 }
@@ -188,6 +191,18 @@ PD_ms2_MD_ecoli <- PD_ms2_MD_data %>% dplyr::filter(!(ID %in% spikedin_proteins)
 PD_ms3_None_ecoli <- PD_ms3_None_data %>% dplyr::filter(!(ID %in% spikedin_proteins))
 PD_ms3_MD_ecoli <- PD_ms3_MD_data %>% dplyr::filter(!(ID %in% spikedin_proteins))
 
+
+# Write formatted data for revision analysis
+write.table(FP_ms2_MD_ecoli , file = file.path(outdir, "FP_ms2_MD_ecoli.tsv"), quote = F, sep = "\t", row.names = F)
+write.table(MQ_ms2_MD_ecoli, file = file.path(outdir, "MQ_ms2_MD_ecoli.tsv"), quote = F, sep = "\t", row.names = F)
+write.table(PD_ms2_MD_ecoli, file = file.path(outdir, "PD_ms2_MD_ecoli.tsv"), quote = F, sep = "\t", row.names = F)
+# write.table(MQ_ms2_None_ecoli, file = file.path(outdir, "MQ_ms2_None_ecoli.tsv"), quote = F, sep = "\t", row.names = F)
+# write.table(PD_ms2_None_ecoli, file = file.path(outdir, "PD_ms2_None_ecoli.tsv"), quote = F, sep = "\t", row.names = F)
+write.table(FP_ms3_MD_ecoli, file = file.path(outdir, "FP_ms3_MD_ecoli.tsv"), quote = F, sep = "\t", row.names = F)
+write.table(MQ_ms3_MD_ecoli, file = file.path(outdir, "MQ_ms3_MD_ecoli.tsv"), quote = F, sep = "\t", row.names = F)
+write.table(PD_ms3_MD_ecoli, file = file.path(outdir, "PD_ms3_MD_ecoli.tsv"), quote = F, sep = "\t", row.names = F)
+# write.table(MQ_ms3_None_ecoli, file = file.path(outdir, "MQ_ms3_None_ecoli.tsv"), quote = F, sep = "\t", row.names = F)
+# write.table(PD_ms3_None_ecoli, file = file.path(outdir, "PD_ms3_None_ecoli.tsv"), quote = F, sep = "\t", row.names = F)
 
 
 # ------
