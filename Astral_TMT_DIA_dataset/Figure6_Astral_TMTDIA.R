@@ -49,7 +49,7 @@ tmt_data <- fread(fp_tmt_file, data.table = FALSE) %>%
     "sample18_MCF7" = "MCF7_3"
   ))) %>%
   dplyr::select(Index,matches("^IHCF|^HCT116|^HeLa|^MCF7"))
-  
+
 meta_data <- fread(sample_info_file, data.table = FALSE) %>%
   dplyr::rename(File=V1,cell_line=V2,replicate=V3,data_type=V4) %>%
   dplyr::mutate(sample = paste0(cell_line, "_", replicate))
@@ -230,19 +230,20 @@ calculate_CV <- function(data, type, groups) {
 }
 
 cv_df <- rbind(
-    calculate_CV(
-      data = tmt_data,
-      type = "TMT",
-      groups = c("IHCF0", "IHCF20", "IHCF40", "HCT116", "HeLa", "MCF7")
-    ),
-    calculate_CV(
-      data = dia_data,
-      type = "DIA",
-      groups = c("IHCF0", "IHCF20", "IHCF40", "HCT116", "HeLa", "MCF7")
-    )
+  calculate_CV(
+    data = tmt_data,
+    type = "TMT",
+    groups = c("IHCF0", "IHCF20", "IHCF40", "HCT116", "HeLa", "MCF7")
+  ),
+  calculate_CV(
+    data = dia_data,
+    type = "DIA",
+    groups = c("IHCF0", "IHCF20", "IHCF40", "HCT116", "HeLa", "MCF7")
   )
+)
 cv_df$group[cv_df$group=="IHCF0"] <- "IHCF"
 cv_df$group <- factor(cv_df$group, levels = c("IHCF", "IHCF20", "IHCF40", "HCT116", "HeLa", "MCF7"))
+
 
 my_colors <- RColorBrewer::brewer.pal(12, "Paired")
 cv_median <- cv_df %>%
@@ -274,8 +275,50 @@ ggsave(filename = file.path(outdir, "TMT_DIA_CV.pdf"),
 
 
 
+# ----------
+# Supplementary Figure5a - separated CV boxplots for each cell line for TMT and DIA
+# ----------
+cv_median2 <- cv_df %>%
+  dplyr::group_by(data, group) %>%
+  dplyr::summarise(median_cv=median(cv, na.rm = TRUE)*100,
+                   max_cv=max(cv, na.rm = TRUE)*100, 
+                   min_cv=min(cv, na.rm = TRUE)*100, 
+                   .groups = "drop") 
 
 
+ggplot(cv_df, aes(x=group, y=100*cv, color=data)) +
+  geom_boxplot(width = 0.99, linewidth=0.25, outlier.size = 0.25, show.legend = T) +
+  geom_text(data = cv_median2,
+            aes(x = group,
+                y = median_cv + 0.5,
+                # y = median_cv+0.4,
+                label = paste0(sprintf("Median:\n%.2f", median_cv),"%"),
+                group = data, 
+                color = data),
+            position = position_dodge(width = 0.95),
+            size = 2, vjust = 0.25, color = "black") +
+  ylim(0,30) +
+  scale_color_manual(values = c("DIA"="#1F78B4", "TMT"="#FF7F00")) +
+  labs(x="Astral datasets", y="CV (%)", color="Dataset") +
+  facet_wrap(~group, ncol = 6, nrow=1, scales = "free_x") +
+  theme_classic() +
+  theme(
+    legend.position = "right",
+    legend.title = element_text(size = 6),
+    legend.text  = element_text(size = 6),
+    legend.key.size = unit(4, "mm"),
+    legend.spacing.y = unit(0, "cm"),
+    strip.background = element_blank(),
+    strip.text = element_blank(),
+    axis.text = element_text(color="black"),
+    axis.line = element_line(linewidth = 0.25),
+    axis.ticks = element_line(linewidth = 0.25)
+  )
+
+ggsave(filename = file.path(outdir, "Astral_combined_CV_per_celltype.png"), 
+       width = 7, height = 3, units = "in", dpi = 300)
+ggsave(filename = file.path(outdir, "Astral_combined_CV_per_celltype.pdf"), 
+       device = cairo_pdf, width = 7, height = 3, units = "in")
 
 
 
