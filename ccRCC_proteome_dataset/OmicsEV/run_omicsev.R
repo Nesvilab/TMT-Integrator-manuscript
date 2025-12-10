@@ -83,23 +83,36 @@ for (i in seq(1, length(inputList))) {
   d <- data.table::fread(inputList[i], stringsAsFactors = F, data.table = F)
   sample_cols <- colnames(d)[grepl("^Reporter intensity corrected [0-9]* .*CPTAC_CCRCC_W_JHU*", colnames(d))]
   
-  d$ID <- sapply(d$`Fasta headers`, function(fasta_header) {
-    gene_names <- regmatches(fasta_header, regexec("GN=([^ ]+)", fasta_header))
-    if (length(gene_names) > 0) {
-      return(gene_names[[1]][2]) # OmicsEV only supports a single gene for each row
-    } else {
-      return(NA)
-    }
-  })
+  # d$ID <- sapply(d$`Fasta headers`, function(fasta_header) {
+  #   gene_names <- regmatches(fasta_header, regexec("GN=([^ ]+)", fasta_header))
+  #   if (length(gene_names) > 0) {
+  #     return(gene_names[[1]][2]) # OmicsEV only supports a single gene for each row
+  #   } else {
+  #     return(NA)
+  #   }
+  # })
+  # 
+  # d_flt <- d %>% 
+  #   dplyr::filter(!is.na(ID)) %>%
+  #   dplyr::filter(`Only identified by site` != "+" | is.na(`Only identified by site`)) %>%
+  #   dplyr::filter(`Reverse` != "+" | is.na(`Reverse`)) %>%
+  #   dplyr::filter(`Potential contaminant` != "+" | is.na(`Potential contaminant`)) %>%
+  #   dplyr::mutate(ID = sapply(ID, function(x) strsplit(x, ";")[[1]][1])) %>%
+  #   dplyr::group_by(ID) %>%
+  #   dplyr::slice_max(`Peptide counts (razor+unique)`) %>%
+  #   dplyr::select(ID, all_of(sl$maxquant_sample))
+
   
   d_flt <- d %>%
-    dplyr::filter(!is.na(ID)) %>%
-    dplyr::filter(`Only identified by site` != "+" | is.na(`Only identified by site`)) %>%
-    dplyr::filter(`Reverse` != "+" | is.na(`Reverse`)) %>%
-    dplyr::filter(`Potential contaminant` != "+" | is.na(`Potential contaminant`)) %>%
-    dplyr::group_by(ID) %>%
+    dplyr::filter(`Gene names` != "",
+                `Only identified by site` != "+" | is.na(`Only identified by site`),
+                `Reverse` != "+" | is.na(`Reverse`),
+                `Potential contaminant` != "+" | is.na(`Potential contaminant`)) %>%
+    dplyr::mutate(`Gene names` = sapply(`Gene names`, function(x) strsplit(x, ";")[[1]][1])) %>%
+    dplyr::group_by(`Gene names`) %>%
     dplyr::slice_max(`Peptide counts (razor+unique)`) %>%
-    dplyr::select(ID, all_of(sl$maxquant_sample))
+    dplyr::ungroup() %>%
+    dplyr::select(ID = `Gene names`, all_of(sl$maxquant_sample))
   
   colnames(d_flt)[2:ncol(d_flt)] <- sl$caseID
   d_flt[d_flt == 0] <- NA

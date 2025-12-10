@@ -60,11 +60,11 @@ mq_nonorm <- data.table::fread(mq_nonorm_file, stringsAsFactors = FALSE, data.ta
                 `Only identified by site` != "+" | is.na(`Only identified by site`),
                 `Reverse` != "+" | is.na(`Reverse`),
                 `Potential contaminant` != "+" | is.na(`Potential contaminant`)) %>%
-  dplyr::group_by(`Gene names`) %>%
+  dplyr::mutate(ID = sapply(`Gene names`, function(x) strsplit(x, ";")[[1]][1])) %>%
+  dplyr::group_by(ID) %>%
   dplyr::slice_max(`Peptide counts (razor+unique)`) %>%
   dplyr::ungroup() %>%
-  dplyr::select(ID = `Gene names`, all_of(sl_common$maxquant_sample)) %>%
-  dplyr::mutate(ID = sapply(ID, function(x) strsplit(x, ";")[[1]][1])) %>%
+  dplyr::select(ID, all_of(sl_common$maxquant_sample)) %>%
   dplyr::rename_with(~ sl_common$caseID[match(., sl_common$maxquant_sample)], starts_with("Reporter intensity corrected")) %>%
   dplyr::mutate(across(-ID, ~ replace(., . == 0, NA))) %>%
   as.data.frame()
@@ -81,11 +81,11 @@ mq_refRatio <- data.table::fread(mq_refRatio_file, stringsAsFactors = FALSE, dat
                 `Only identified by site` != "+" | is.na(`Only identified by site`),
                 `Reverse` != "+" | is.na(`Reverse`),
                 `Potential contaminant` != "+" | is.na(`Potential contaminant`)) %>%
-  dplyr::group_by(`Gene names`) %>%
+  dplyr::mutate(ID = sapply(`Gene names`, function(x) strsplit(x, ";")[[1]][1])) %>%
+  dplyr::group_by(ID) %>%
   dplyr::slice_max(`Peptide counts (razor+unique)`) %>%
   dplyr::ungroup() %>%
-  dplyr::select(ID = `Gene names`, all_of(sl_common$maxquant_sample)) %>%
-  dplyr::mutate(ID = sapply(ID, function(x) strsplit(x, ";")[[1]][1])) %>%
+  dplyr::select(ID, all_of(sl_common$maxquant_sample)) %>%
   dplyr::rename_with(~ sl_common$caseID[match(., sl_common$maxquant_sample)], starts_with("Reporter intensity corrected")) %>%
   dplyr::mutate(across(-ID, ~ replace(., . == 0, NA))) %>%
   as.data.frame()
@@ -443,6 +443,15 @@ rds_file <- "Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC
 rna_prot_cor <- readRDS(rds_file)
 selected_methods <- names(rna_prot_cor$data)
 
+feature_cor_summary <- rna_prot_cor$feature_wise_cor_table %>% 
+  dplyr::select(dataSet, median_cor) %>%
+  mutate(type="Gene-wise protein-RNA correlation")
+sample_cor_summary <- rna_prot_cor$sample_wise_cor_table %>% 
+  dplyr::select(dataSet, median_cor) %>%
+  mutate(type="Sample-wise protein-RNA correlation")
+cor_median_df <- rbind(feature_cor_summary, sample_cor_summary)
+
+
 combined_rna_prot_g_cor <- do.call(rbind, lapply(rna_prot_cor$data[selected_methods], function(dlist) dlist[["sample_wise"]])) %>%
   dplyr::select(sample, cor, dataSet) %>%
   dplyr::rename(ID = sample) %>%
@@ -489,8 +498,9 @@ for(i in 1:length(cor_list)){
     dplyr::filter(dataSet %in% names(custom_labels))
   
   combined_cor_medians <- cor_df %>%
-    dplyr::group_by(dataSet, type) %>%
-    dplyr::summarise(median_cor=median(cor, na.rm = TRUE), .groups = "drop") 
+    dplyr::select(dataSet, type) %>%
+    unique() %>%
+    dplyr::left_join(cor_median_df, by=c("dataSet","type"))
   
   ggplot(cor_df, aes(x=factor(dataSet, levels = names(custom_labels)), y=cor, color=dataSet)) +
     geom_violin(linewidth = 0.35)+
