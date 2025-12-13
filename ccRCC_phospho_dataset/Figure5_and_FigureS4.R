@@ -404,7 +404,7 @@ names(gradient_colors) <- c("<25%","25%~50%","50%~75%",">75%","100%")
 p1 <- ggplot(id_cnt_df, aes(x=tool, y=Freq, fill=Var1)) +
   geom_bar(stat = "identity", position = "stack", color="white", linewidth = 0.2) +
   scale_fill_manual(values = gradient_colors) +
-  labs(x="", y="# of commonly identified single-sites") +
+  labs(x="", y="Number of commonly identified\nsingle-sites") +
   guides(fill=guide_legend(title="Data completeness")) +
   theme_bw() +
   theme(legend.position = "right",
@@ -453,7 +453,7 @@ id_cnt_df$Var1 <- factor(id_cnt_df$Var1, levels = c("<25%","25%~50%","50%~75%","
 p2 <- ggplot(id_cnt_df, aes(x=tool, y=Freq, fill=Var1)) +
   geom_bar(stat = "identity", position = "stack", color="white", linewidth = 0.2) +
   scale_fill_manual(values = gradient_colors) +
-  labs(x="", y="# of uniquely identified single-sites") +
+  labs(x="", y="Number of uniquely identified\nsingle-sites") +
   guides(fill=guide_legend(title="Data completeness")) +
   theme_bw() +
   theme(legend.position = "right",
@@ -501,7 +501,7 @@ plot_cv_bar <- function(df, type="NCI") {
     geom_bar(stat = "identity", position = position_dodge(width=0.9), color="white") +
     scale_fill_manual(values = gradient_colors) +
     scale_y_continuous(expand = c(0,0), limits = c(0, max(bar_counts$count)+500)) +
-    labs(x="", y="# of single-sites") +
+    labs(x="", y="Number of single-sites") +
     guides(fill = guide_legend(title="CV (%)", override.aes = list(size = 0.5))) +
     facet_grid(~type) +
     theme_classic() +

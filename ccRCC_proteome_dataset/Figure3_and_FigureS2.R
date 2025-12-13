@@ -146,11 +146,11 @@ T <- venn.diagram(
   margin = 0.1
 )
 
-png(filename = file.path(outdir, "prot_venn.png"), height = 4, width = 4, res = 300, units = "in")
+png(filename = file.path(outdir, "gene_venn.png"), height = 4, width = 4, res = 300, units = "in")
 grid.draw(T)
 dev.off()
 
-pdf(file = file.path(outdir, "prot_venn.pdf"), height = 4, width = 4)
+pdf(file = file.path(outdir, "gene_venn.pdf"), height = 4, width = 4)
 grid.draw(T)
 dev.off()
 
@@ -257,7 +257,7 @@ get_combined_R2_data <- function(dlist,
       print(paste0(ctg, "  ", nrow(d)))
       d_valid <- d[,colnames(d)[grepl(prefix, colnames(d))]]
       d_valid <- d_valid[rowSums(is.na(d_valid))/ncol(d_valid) <= max_mis_pct,]
-      print(paste0("working on ", prefix, " and ", ctg, " ", nrow(d_valid), " proteins used"))
+      print(paste0("working on ", prefix, " and ", ctg, " ", nrow(d_valid), " genes used"))
       r2_df <- calc_r_squared(d_valid)
       r2_df$Category <- ctg
       r2_df$feature_count <- paste0("# ss: ",nrow(d_valid))
@@ -540,11 +540,11 @@ calc_NSR <- function(df, qc_prefix="NCI") {
   return(NSR_values)
 }
 
-flist <- list("protein" = "Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/fragpipe/tmt-report-default/abundance_gene_MD.tsv",
+flist <- list("gene" = "Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/fragpipe/tmt-report-default/abundance_gene_MD.tsv",
               "peptide" = "Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/fragpipe/tmt-report-default/abundance_peptide_MD.tsv")
 
 dlist <- list()
-layers <- c("protein","peptide")
+layers <- c("gene","peptide")
 for(level in layers) {
   d <- read.delim(flist[[level]], check.names = F)
   rownames(d) <- d$Index
@@ -591,10 +591,10 @@ summary_stats <- all_NSR_df %>%
   dplyr::group_by(type) %>%
   dplyr::summarise(
     p_value = t.test(
-      NSR[level == "protein"], 
+      NSR[level == "gene"], 
       NSR[level == "peptide"]       
     )$p.value,
-    mean_prot = mean(NSR[level == "protein"]),
+    mean_prot = mean(NSR[level == "gene"]),
     mean_pept = mean(NSR[level == "peptide"]),
     .groups = "drop"
   )
@@ -616,7 +616,7 @@ print(brackets)
 
 
 colors <- scales::hue_pal()(10)
-color_plan <- c("protein"=colors[10],"peptide"=colors[7])
+color_plan <- c("gene"=colors[10],"peptide"=colors[7])
 
 ggplot(all_NSR_df, aes(x = level, y = NSR, color = level)) +
   geom_errorbar(
