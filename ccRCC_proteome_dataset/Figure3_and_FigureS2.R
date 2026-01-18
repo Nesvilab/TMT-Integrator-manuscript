@@ -540,11 +540,11 @@ calc_NSR <- function(df, qc_prefix="NCI") {
   return(NSR_values)
 }
 
-flist <- list("gene" = "Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/fragpipe/tmt-report-default/abundance_gene_MD.tsv",
+flist <- list("protein" = "Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/fragpipe/tmt-report-default/abundance_protein_MD.tsv",
               "peptide" = "Z:/dengya/projects/tmt-integrator/tmt-integrator_paper_zenodo/ccRCC_proteome/fragpipe/tmt-report-default/abundance_peptide_MD.tsv")
 
 dlist <- list()
-layers <- c("gene","peptide")
+layers <- c("protein","peptide")
 for(level in layers) {
   d <- read.delim(flist[[level]], check.names = F)
   rownames(d) <- d$Index
@@ -591,10 +591,10 @@ summary_stats <- all_NSR_df %>%
   dplyr::group_by(type) %>%
   dplyr::summarise(
     p_value = t.test(
-      NSR[level == "gene"], 
+      NSR[level == "protein"], 
       NSR[level == "peptide"]       
     )$p.value,
-    mean_prot = mean(NSR[level == "gene"]),
+    mean_prot = mean(NSR[level == "protein"]),
     mean_pept = mean(NSR[level == "peptide"]),
     .groups = "drop"
   )
@@ -616,7 +616,7 @@ print(brackets)
 
 
 colors <- scales::hue_pal()(10)
-color_plan <- c("gene"=colors[10],"peptide"=colors[7])
+color_plan <- c("protein"=colors[10],"peptide"=colors[7])
 
 ggplot(all_NSR_df, aes(x = level, y = NSR, color = level)) +
   geom_errorbar(
