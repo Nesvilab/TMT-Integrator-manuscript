@@ -151,7 +151,7 @@ combined_u_df <- rbind(fp_df_u,mq_df_u)
 
 ggplot(combined_u_df, aes(x = Abundance, color=Category)) +
   geom_histogram(fill="white") +
-  labs(x="log2 gene abundance", y="Density", color="Category") +
+  labs(x="log2 protein abundance", y="Density", color="Category") +
   facet_wrap(~ Sample + Tool) +
   theme_bw() +
   theme(
