@@ -110,7 +110,7 @@ ggplot(cnt_df, aes(x=Dataset, y=n, fill=Category)) +
   geom_text(aes(x=Dataset, y=Position, label=Label), size=2) +
   scale_fill_manual(values = color_plan) +
   scale_y_continuous(expand = c(0,2)) +
-  labs(x="Astral dataset",y="Number of quantified genes",fill="Category") +
+  labs(x="Astral dataset",y="Number of quantified proteins",fill="Category") +
   theme_classic() +
   theme(
     legend.position = "none",
